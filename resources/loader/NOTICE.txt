@@ -1,0 +1,1 @@
+BepInEx 5.4.23.5 and its original dependencies. Source and licenses: https://github.com/BepInEx/BepInEx/tree/v5.4.23.5

@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../PluginReferences.props" />
+  <ItemGroup><Compile Include="Observer.cs" /></ItemGroup>
+</Project>

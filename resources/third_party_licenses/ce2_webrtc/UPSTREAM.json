@@ -1,0 +1,92 @@
+{
+  "source": "aiortc",
+  "version": "1.14.0",
+  "license": "BSD-3-Clause",
+  "files": [
+    {
+      "file": "clock.py",
+      "source_sha256": "531238d0b28a3abb61c6269590b81a40eabc8b7214e9e3f58f3cb6c59d4f7e2e",
+      "sha256": "531238d0b28a3abb61c6269590b81a40eabc8b7214e9e3f58f3cb6c59d4f7e2e",
+      "modified": false
+    },
+    {
+      "file": "utils.py",
+      "source_sha256": "dd1e1b5678f972bcfb4ac2a6cf3f8eb223594aeab2d5df3cf37c49d52a244b80",
+      "sha256": "dd1e1b5678f972bcfb4ac2a6cf3f8eb223594aeab2d5df3cf37c49d52a244b80",
+      "modified": false
+    },
+    {
+      "file": "exceptions.py",
+      "source_sha256": "74652dd0cb2486308a078442326f2d5ad164607759324902543dafa0eab88f54",
+      "sha256": "74652dd0cb2486308a078442326f2d5ad164607759324902543dafa0eab88f54",
+      "modified": false
+    },
+    {
+      "file": "rtcconfiguration.py",
+      "source_sha256": "42413f8d0d8765dd53eb4a6ae2bf8ec32e31d8fe2d90ef2933ade6ac066370b6",
+      "sha256": "42413f8d0d8765dd53eb4a6ae2bf8ec32e31d8fe2d90ef2933ade6ac066370b6",
+      "modified": false
+    },
+    {
+      "file": "rtcdatachannel.py",
+      "source_sha256": "4cbc9e4fd37394aa9747c82fc638d1f44ad4c0b6d2110c28b79a594283495587",
+      "sha256": "4cbc9e4fd37394aa9747c82fc638d1f44ad4c0b6d2110c28b79a594283495587",
+      "modified": false
+    },
+    {
+      "file": "rtcdtlstransport.py",
+      "source_sha256": "af315bbdf74e6d3228dbd7959e1341c54921469955d0f2eaa8b7973c02cad805",
+      "sha256": "af315bbdf74e6d3228dbd7959e1341c54921469955d0f2eaa8b7973c02cad805",
+      "modified": false
+    },
+    {
+      "file": "rtcicetransport.py",
+      "source_sha256": "810c0f3eb4b09b5eebe7c6ac48d7b8296762fc9c977ebf8bc8d751be0d922422",
+      "sha256": "810c0f3eb4b09b5eebe7c6ac48d7b8296762fc9c977ebf8bc8d751be0d922422",
+      "modified": false
+    },
+    {
+      "file": "rtcrtpparameters.py",
+      "source_sha256": "edab9da231de862c63dc2b418859e9698cd6017f65c11cd5742becc91ceafe4e",
+      "sha256": "edab9da231de862c63dc2b418859e9698cd6017f65c11cd5742becc91ceafe4e",
+      "modified": false
+    },
+    {
+      "file": "rtcsctptransport.py",
+      "source_sha256": "e2fe2e190a4fa6e869ce00534bc4d73bb2aa93437f164ecf83a7cd12d2343d8f",
+      "sha256": "e2fe2e190a4fa6e869ce00534bc4d73bb2aa93437f164ecf83a7cd12d2343d8f",
+      "modified": false
+    },
+    {
+      "file": "rtcsessiondescription.py",
+      "source_sha256": "a22257c1fbdd5a000ad964972f4346478491eb5d21b8b9119dc6322526d6d2c6",
+      "sha256": "a22257c1fbdd5a000ad964972f4346478491eb5d21b8b9119dc6322526d6d2c6",
+      "modified": false
+    },
+    {
+      "file": "sdp.py",
+      "source_sha256": "0fae9213911b75a548deb434d4d1e2036da77d7c96a7049c9c315752e6135a22",
+      "sha256": "0fae9213911b75a548deb434d4d1e2036da77d7c96a7049c9c315752e6135a22",
+      "modified": false
+    },
+    {
+      "file": "stats.py",
+      "source_sha256": "ecf4b08892429483f28d5c426fc985c0d6ce9794532e9f20e76388fc5ca18768",
+      "sha256": "ecf4b08892429483f28d5c426fc985c0d6ce9794532e9f20e76388fc5ca18768",
+      "modified": false
+    },
+    {
+      "file": "rtp.py",
+      "source_sha256": "1d054ea25fa10aecfa8c5af94964b4ff5e9710c2597b4cd822fc2fe89f4b89bd",
+      "sha256": "43e6692fd45a182805afa29201dffbf7a8cbf8a278bf8e2adf173fbd500c6c4b",
+      "modified": true
+    },
+    {
+      "file": "rtcpeerconnection.py",
+      "source_sha256": "c75eb9037a62380ab08670deae32a51f2c15b8d8145a80a8e72e9d4ea1ddf3bd",
+      "sha256": "7b1e47200486805f87a941437f700912f59f3beaf79230929ed118e23450e389",
+      "modified": true
+    }
+  ],
+  "adaptation": "ce2_webrtc 1.14.0-ce2-data.1"
+}

@@ -1,0 +1,13 @@
+{
+  "project": "UnityDoorstop",
+  "tag": "v4.5.0",
+  "commit": "33dab9a6733862eb81869ff08431d9478b28784b",
+  "license": "LGPL-2.1",
+  "source_archive": "UnityDoorstop-v4.5.0-33dab9a67338.zip",
+  "source_sha256": "a71789ffcb359f6a37c6d2c7bbdd0527231e9db00bf46637693cff88ba7ffb80",
+  "windows_release_sha256": "7bb953e8d883c8bde76ced96f6d0e45660ad6e0151880d8ab5856bf4f532b147",
+  "winhttp_sha256": "8c6cdbc38836dee87e3368f5de1994d7c0ccebf29e4ce7aba3c0981f9375412c",
+  "binary_matches_official_release_member": "x64/winhttp.dll",
+  "gitlinks": [],
+  "modified_by_application_developer": false
+}

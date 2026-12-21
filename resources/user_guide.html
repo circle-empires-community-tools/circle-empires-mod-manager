@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">
+<title>环形帝国2 Mod 管理器 · 使用教程</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--panel:#18242e;--line:#30434f;--text:#edf4f2;--muted:#a6b8bd;--accent:#91e3c5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Microsoft YaHei UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:38px 20px 56px}
+header,section{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:22px 27px;margin-bottom:16px}
+header{background:radial-gradient(ellipse at 100% 0%,#254942,var(--panel) 57%)}
+h1,h2,h3,p{margin:0 0 10px}
+h1{font-size:clamp(24px,5vw,39px);line-height:1.2}
+h2{font-size:21px} h3{font-size:16px}
+.kicker,a,summary{color:var(--accent)} .kicker{font-size:13px;letter-spacing:.08em;font-weight:700}
+p{color:var(--muted)} strong{color:var(--text)}
+nav{display:flex;gap:12px 20px;flex-wrap:wrap;margin:16px 2px}
+ol,ul{margin:.5em 0;padding-left:1.5em} li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid article{padding:12px 15px;background:#1c2b36;border-radius:8px}
+a:focus-visible{outline:2px solid #f0c38b;outline-offset:4px}
+@media(max-width:620px){.grid{grid-template-columns:1fr}header,section{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<p class="kicker">CIRCLE EMPIRES II / WINDOWS · 离线手册</p>
+<h1>环形帝国2 Mod 管理器</h1>
+<p>从原版启动、开启 Mod，到创建或加入联机房间。</p>
+<p>开发者 ZiQi_Star</p>
+</header>
+<nav aria-label="教程目录">
+<a href="#start">快速开始</a><a href="#mods">配置与 Mod</a><a href="#shop">商店与订阅</a><a href="#online">开房与加入</a>
+<a href="#updates">更新与诊断</a><a href="#issues">常见问题</a>
+</nav>
+<section id="start">
+<h2>1. 快速开始</h2>
+<ol>
+<li>在 Steam 安装并确认可以正常启动《环形帝国2》，再退出游戏。商店中梓奇发布的三款 Mod 面向游戏 <strong>1.280</strong>。</li>
+<li>双击管理器 EXE。首次启动如果找不到 Steam，选择包含 <strong>steam.exe</strong> 的目录。设置中可查看实际游戏目录和 Mod 下载包目录，并按需选择其他目录保存。</li>
+<li>默认配置未启用 Mod。「启动游戏」按当前配置启动；「启动原版」用于临时启动原版，不用更改开关。</li>
+</ol>
+</section>
+<section id="mods">
+<h2>2. 配置档与 Mod</h2><p>新用户可沿用自动检测路径。在设置中更改 Mod 下载包目录时，仅迁移本地 ZIP 库。商店的「卸载本地 Mod」可多选已安装版本，核对跨配置档引用后确认删除。主列表的「移出」仍只移出当前配置档。</p><p>「作者上下架」使用本机已有的原发布凭证验证作品后，提供作者下架或恢复，也可按 ID 查询自己的已下架作品。「维护作品资料」用于编辑简介、长说明和功能标签，不必为纯展示资料重发 DLL。作者和管理员的上下架状态独立，作者恢复后仍可能受管理员限制。仅有同名署名不提供作品管理权限。</p>
+<div class="grid">
+<article><h3>梓奇的体验修复补丁</h3><p>开启后从管理器启动游戏。在单位列表编辑器的白色候选栏右键可移除符合条件的本地配方。「自动排序」只重排当前角色的激活栏。</p></article>
+<article><h3>梓奇的联机服务 Mod</h3><p>自动诊断的范围见 Mod 详情。双方都开启并从管理器启动，游戏房间列表才会显示服务房间和开房按钮。</p></article>
+<article><h3>梓奇的联机上限扩展</h3><p>房主和客机都启用时，自建普通联机房间的目标上限为 8 人。地图仍须支持相应人数。</p></article>
+</div>
+<ul>
+<li>用每行右侧的圆形滑块启停 Mod。开关会保存到当前配置档，之后每次通过该配置启动都沿用。游戏启动后可另看「已加载」状态。</li>
+<li>按住 Mod 左侧手柄拖动，可保存列表显示顺序。列表默认显示作者，点「详情」可看功能说明和 Mod ID。</li>
+<li>「新建」创建独立配置。「导入整包」和「导出整包」用于分享配置。打开「添加」可从本地库多选 Mod，也可在这个窗口导入 ZIP。「显示本地其他版本」可选用已安装的旧版。「移出」只影响当前配置档。</li>
+<li>「Mod 商店」通过「订阅」取得并跟踪 Mod 及所需前置。订阅、已安装、加入配置和启用分别显示；安装后按需要在当前配置中启用。作者可从同一页面打开「开发标准」或上传 ZIP。</li>
+</ul>
+<h3 id="shop">商店、订阅与作者</h3>
+<ul>
+<li>输入名称、作者、ID、简介或功能关键词，点「搜索」。功能标签可多选，运行范围另行筛选；名称后绿色标识为「本地加载」，橙色为「联机同步」，没有可靠分类的版本显示「范围待核实」。标签不代替运行范围。</li>
+<li>「刷新」保留搜索、筛选、排序和仍存在的选中项；读取失败保留原结果。刷新本身不下载文件或修改订阅、配置。点击名称、作者、版本、范围、发布时间或最后更新的表头可切换排序，全目录先排序再分页。</li>
+<li>发布时间是作品首次公开发布，最后更新是最近一次程序版本发布；无法确认的历史时间显示「—」。只修改简介或标签不冒充版本更新。商店和已安装项的「详情」可看作者说明、实际前置、标签及时间；联网读取精确版本资料，离线回退本地 ZIP 的 README。前置显示「未知」时表示缺少资料，不表示无需前置。</li>
+<li>订阅前核对前置清单及安装状态，确认后持续跟踪所需前置。自动更新默认开启，可在「订阅设置」全局关闭，或用「更新选项」逐项关闭。运行中的游戏或房间退出后才应用候选，旧版本保留，可从本地库选回。新成员保持未启用，已明确停用或移出当前组的前置不会被暗中启用或带回。</li>
+<li>缺少前置、要求版本与实际版本不同、目标游戏构建不同均显示警示，仍允许下载、更新、显式选用版本和启动。同一 ID 一次只加载用户选定的一版，不因旧前置要求暗中降级。允许继续不保证插件在缺少所需前置时可用。</li>
+<li>上传需选择 1–5 个受控功能标签，可填写短简介和长说明，并指定新版本前置。前置改动仅写入临时新 ZIP；原始 ZIP 保留。最后核对实际上传 ZIP 的 SHA-256、标签和前置，再确认公开上传。同 ID、同版本的不同字节内容必须提高版本号，不能覆盖旧包。公开成功但资料保存失败时会明确提示，可稍后在「维护作品资料」补存。</li>
+</ul>
+</section>
+<section id="online">
+<h2>3. 开房与加入</h2>
+<div class="grid">
+<article><h3>房主</h3><ol><li>进入游戏的多人房间列表。</li><li>在正常房间列表上方点「打洞」或「中继」。</li><li>把列表里以房主名显示的房间名称发给队友。</li></ol></article>
+<article><h3>加入者</h3><ol><li>确认「联机服务 Mod」显示已加载。</li><li>在房间列表上方找带「打洞」或「中继」标记的橙色房间。</li><li>核对房间名后点击加入，等连接提示结束。</li></ol></article>
+</div>
+<p>打洞连不上时可退出房间，改用中继重新建房。房主看到 Mod 差异时，可以返回统一版本，也可以选择仍然开始。游戏原有的开局校验继续生效。</p>
+</section>
+<section id="updates">
+<h2>4. 更新与诊断</h2>
+<ul>
+<li>右上角「检查应用更新」用于检查、下载和安装管理器新版本。安装前先退出游戏和房间。</li>
+<li>每行「检查更新」只检查对应的 Mod。商店有新版时可选择下载并应用。悬停黄色感叹号可查看新版或游戏构建差异，原来选用的版本仍可启动。</li>
+<li>遇到异常可点「反馈问题」，填写问题描述，按 Ctrl+V 粘贴截图，或点「+」选择 PNG、JPEG 图片。提交前可预览或移除附件，最多 4 张；截图请先遮盖私人信息。可搜索并显式选择一位或多位接收作者、相关 Mod，提交前核对接收者与共享图片；不确定或管理器问题可不选作者，由维护者处理。作者只收到明确选其为接收者的必要脱敏资料与授权图片，关联作品本身不自动授权作者查看；日志正文不在窗口展开。尚未启动游戏也可反馈。自动诊断和旧私有报告仍按原范围由维护者处理，不广播给作者。</li>
+<li>首页「消息与反馈」显示未读数。使用原发布身份的作者可查看明确发给自己的反馈及授权附件；管理员可查看全部。打开消息可标为已读，列表刷新不自动标读。</li>
+</ul>
+</section>
+<section id="issues">
+<h2>5. 常见问题</h2>
+<ul>
+<li><strong>看不到联机房间</strong>：先确认管理器里显示「已加载」，再核对房主与客机是否启用了相同版本的联机服务。</li>
+<li><strong>加载失败或未加载</strong>：退出游戏，确认 Steam 游戏版本、安装路径和当前配置；再次失败可上传诊断。</li>
+
+</ul>
+</section>
+</main>
+</body>
+</html>

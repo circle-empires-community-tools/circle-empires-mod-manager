@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <AssemblyName>CE2.SdkExample.SharedProvider</AssemblyName>
+    <Version>0.1.0</Version>
+    <Authors>ZiQi_Star</Authors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="CE2.Framework.Api" HintPath="$(FrameworkApiPath)" Private="false" />
+    <Reference Include="BepInEx" HintPath="$(LoaderCore)/BepInEx.dll" Private="false" />
+    <Reference Include="UnityEngine" HintPath="$(GameManaged)/UnityEngine.dll" Private="false" />
+    <Reference Include="UnityEngine.CoreModule" HintPath="$(GameManaged)/UnityEngine.CoreModule.dll" Private="false" />
+    <Reference Include="Newtonsoft.Json" HintPath="$(GameManaged)/Newtonsoft.Json.dll" Private="false" />
+  </ItemGroup>
+</Project>

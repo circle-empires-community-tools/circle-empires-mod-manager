@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "id": "example.ce2.hello",
+  "author": "Example",
+  "title": "环2最小插件",
+  "game_build": "1.280",
+  "game_sha256": "8845d4bcef475cfd1c346db27ce330a2a28ab035861bed4b7ec8eecba6317f7e",
+  "entry": "plugins/MinimalMod.dll",
+  "protocol": null,
+  "sync_config": []
+}

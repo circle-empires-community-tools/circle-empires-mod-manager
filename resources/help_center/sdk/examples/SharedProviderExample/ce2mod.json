@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "cn.ziqi.ce2.examples.sharedprovider",
+  "author": "ZiQi_Star",
+  "title": "同步提供者示例 / Shared Provider Example",
+  "game_build": "1.285",
+  "game_sha256": "471cd79a08f9ddf1e90d7101102e619ea1583715132d3af0e3289a4429630305",
+  "entry": "plugins/CE2.SdkExample.SharedProvider.dll",
+  "load_scope": "synchronized",
+  "protocol": null,
+  "sync_config": [],
+  "dependency_rules": [
+    {
+      "id": "cn.ziqi.ce2.framework",
+      "version_range": "0.1.4",
+      "required": true,
+      "when": "always"
+    },
+    {
+      "id": "cn.ziqi.ce2.online",
+      "version_range": "0.1.37",
+      "required": true,
+      "when": "multiplayer"
+    }
+  ]
+}

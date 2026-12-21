@@ -1,0 +1,23 @@
+<Project>
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GameManaged)/UnityEngine.*.dll" Private="false" />
+    <Reference Include="$(GameManaged)/UnityEngine.dll" Private="false" />
+    <Reference Include="$(GameManaged)/Unity.TextMeshPro.dll" Private="false" />
+    <Reference Include="$(GameManaged)/Project.Runtime.dll" Private="false" />
+    <Reference Include="$(GameManaged)/Mirror.dll" Private="false" />
+    <Reference Include="$(GameManaged)/Newtonsoft.Json.dll" Private="false" />
+    <Reference Include="$(LoaderCore)/BepInEx.dll" Private="false" />
+    <Reference Include="$(LoaderCore)/0Harmony.dll" Private="false" />
+    <Compile Include="$(MSBuildThisFileDirectory)Runtime.cs" Condition="'$(UseFrameworkRuntime)' != 'true'" />
+    <Compile Include="$(MSBuildThisFileDirectory)FrameworkRuntimeFacade.cs" Condition="'$(UseFrameworkRuntime)' == 'true'" />
+    <Reference Include="CE2.Framework" Condition="'$(UseFrameworkRuntime)' == 'true'">
+      <HintPath>$(FrameworkRuntimePath)</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

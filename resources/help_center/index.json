@@ -1,0 +1,1577 @@
+{
+  "schema_version": 1,
+  "catalog_version": "2026.12.22.sdk.1",
+  "maintainer": "ZiQi_Star",
+  "documents": [
+    {
+      "id": "package-zh",
+      "path": "package-zh.md",
+      "title": "包格式与已发布适配",
+      "section": "developer",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.3.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "84898f14383625047aec28a0fc627c7578449506e08dedd94d6ddf8f3667db72"
+    },
+    {
+      "id": "package-en",
+      "path": "package-en.md",
+      "title": "Package format and published integration",
+      "section": "developer",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.3.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "93b50623412a0697856ac10fff36860f90829ce8342574fe8e00fc512088001f"
+    },
+    {
+      "id": "minimal-source",
+      "path": "examples/MinimalMod.cs",
+      "title": "Minimal logging plugin",
+      "section": "asset",
+      "language": "neutral",
+      "status": "published",
+      "provider": {
+        "id": "BepInEx",
+        "package_versions": "5.4.23.5",
+        "api_version": "5"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "29eabb3d6f04849bd77aa666efdce4e0a56b1eb4d793b197799c14059afbeb7a"
+    },
+    {
+      "id": "minimal-manifest.json",
+      "path": "examples/manifest.json",
+      "title": "manifest.json",
+      "section": "asset",
+      "language": "neutral",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "465142feab23f8f5d13edd3fd851e0277db73ffa652beb41df55b62e5bd61e91"
+    },
+    {
+      "id": "minimal-ce2mod.json",
+      "path": "examples/ce2mod.json",
+      "title": "ce2mod.json",
+      "section": "asset",
+      "language": "neutral",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "4ee4dafe18c520b8826d050ad52ba053631013ff65bf87c9580690b53b0c4007"
+    },
+    {
+      "id": "minimal-project",
+      "path": "examples/MinimalMod.csproj",
+      "title": "Minimal project",
+      "section": "asset",
+      "language": "neutral",
+      "status": "published",
+      "provider": {
+        "id": "BepInEx",
+        "package_versions": "5.4.23.5",
+        "api_version": "5"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "7f4604365df138e75d57bdaf2365f786b848d25cd04b42737e212d8b52d12971"
+    },
+    {
+      "id": "developer-zh",
+      "path": "developer-zh.md",
+      "title": "开发入口：先查能力，再写插件",
+      "section": "developer",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.3.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [
+        "package-zh.md",
+        "examples/MinimalMod.cs",
+        "examples/MinimalMod.csproj",
+        "examples/manifest.json",
+        "examples/ce2mod.json",
+        "framework-sdk-zh.md",
+        "developer-prematch-zh.md"
+      ],
+      "export": true,
+      "sha256": "d1ab59932b8c57faa23225c013ec400fa48778747b2b16418d39e606d318fffe"
+    },
+    {
+      "id": "developer-en",
+      "path": "developer-en.md",
+      "title": "Developer entry: find capabilities first",
+      "section": "developer",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.3.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [
+        "package-en.md",
+        "examples/MinimalMod.cs",
+        "examples/MinimalMod.csproj",
+        "examples/manifest.json",
+        "examples/ce2mod.json",
+        "framework-sdk-en.md",
+        "developer-prematch-en.md"
+      ],
+      "export": true,
+      "sha256": "5f1db2a688fd8e2c49b9bebfae52d8c777d3f0826b9c9706c80eb47ae1f3e970"
+    },
+    {
+      "id": "pending-zh",
+      "path": "pending-zh.md",
+      "title": "待发布：Framework / Online / Replay",
+      "section": "developer",
+      "language": "zh",
+      "status": "unreleased",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "pending",
+        "api_version": "pending"
+      },
+      "references": [
+        "sdk/contracts/framework.md"
+      ],
+      "export": true,
+      "sha256": "fafb84e5da9ebbb55c1969cd5d514cd5f02355266a042577848c4382edcd2dc2"
+    },
+    {
+      "id": "pending-en",
+      "path": "pending-en.md",
+      "title": "Pending: Framework / Online / Replay",
+      "section": "developer",
+      "language": "en",
+      "status": "unreleased",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "pending",
+        "api_version": "pending"
+      },
+      "references": [
+        "sdk/contracts/framework.md"
+      ],
+      "export": true,
+      "sha256": "eff592272c6e7b04d5e031ff6efcb2e84fc11837042ab3d6b160d32cfbb0206a"
+    },
+    {
+      "id": "player-start-zh",
+      "path": "player-start-zh.md",
+      "title": "首次使用",
+      "section": "player",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "9f9c710f3134aa7495ffb56578e1e2efbe75f1c6d5f79d45701ea10fc805dd8d"
+    },
+    {
+      "id": "player-profiles-zh",
+      "path": "player-profiles-zh.md",
+      "title": "订阅与配置",
+      "section": "player",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "ac0fcfb315d8e6dceacee10cedb53419cdbdf244d736fd6fdecf234770fbe2c9"
+    },
+    {
+      "id": "player-loaded-zh",
+      "path": "player-loaded-zh.md",
+      "title": "实际加载",
+      "section": "player",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "edf057481f85adda0b5005b3d501f8bbf3ea4fdd05cf748b2e0436b7daeee99c"
+    },
+    {
+      "id": "player-online-zh",
+      "path": "player-online-zh.md",
+      "title": "联机与原生LAN",
+      "section": "player",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "3cfd6a1a14af0b27741d7dcb82574843994b07871f79a6c008290d9f5db38e9c"
+    },
+    {
+      "id": "player-accounts-zh",
+      "path": "player-accounts-zh.md",
+      "title": "账号与配置同步",
+      "section": "player",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.3.1",
+        "api_version": "account-sync-1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "aeb785030e2da6121a72dee385e70a7afeaedcbc10c02a5da80b86c124c4c56e"
+    },
+    {
+      "id": "player-replay-zh",
+      "path": "player-replay-zh.md",
+      "title": "观战与回放",
+      "section": "player",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.replay",
+        "package_versions": "0.1.0",
+        "api_version": "1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "332afbfb0c3cdaee6364a6b199ff2fbe2accf8e231d99bdfee62e1aac89d7bd3"
+    },
+    {
+      "id": "player-troubleshooting-zh",
+      "path": "player-troubleshooting-zh.md",
+      "title": "更新、反馈与排错",
+      "section": "player",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "9aecd797217c839b2584648864550d045a41894a1b3fec09e16ee29ffbbb14f4"
+    },
+    {
+      "id": "player-start-en",
+      "path": "player-start-en.md",
+      "title": "First use",
+      "section": "player",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "c79b8c7e15c08bc1bc708c5f69d9e874054b403660f37a9797cb20aa070537a0"
+    },
+    {
+      "id": "player-profiles-en",
+      "path": "player-profiles-en.md",
+      "title": "Subscriptions and profiles",
+      "section": "player",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "46314f2d387a88959501fdddd73c7ffbc3e01fef927130692c4aeee79a54a1d2"
+    },
+    {
+      "id": "player-loaded-en",
+      "path": "player-loaded-en.md",
+      "title": "Actual loading",
+      "section": "player",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "5e39944569071d6f70afd86cd687bd5b05f16715515b319abf09e0b258554239"
+    },
+    {
+      "id": "player-online-en",
+      "path": "player-online-en.md",
+      "title": "Multiplayer and native LAN",
+      "section": "player",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "fb96a5fe3ce02bae262fe944e38dffb7d22ebafbb2de96c1778163316258fc54"
+    },
+    {
+      "id": "player-accounts-en",
+      "path": "player-accounts-en.md",
+      "title": "Accounts and profile sync",
+      "section": "player",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.3.1",
+        "api_version": "account-sync-1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "664528e05efcbc907538dcec4121c28278233a8584dfbf92dfb9a02d572daf59"
+    },
+    {
+      "id": "player-replay-en",
+      "path": "player-replay-en.md",
+      "title": "Spectating and Replay",
+      "section": "player",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.replay",
+        "package_versions": "0.1.0",
+        "api_version": "1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "054f9d5bd45ca6a54a27d08642a8891cea16f29e8c0ce51bb114387d0b69affd"
+    },
+    {
+      "id": "player-troubleshooting-en",
+      "path": "player-troubleshooting-en.md",
+      "title": "Updates and troubleshooting",
+      "section": "player",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [],
+      "export": false,
+      "sha256": "a72bef3d8584c3412c5b23f144144c12490af2a191756e4485dcc99b2fd82e1c"
+    },
+    {
+      "id": "sdk:sdk/CE2.Framework.Api.dll",
+      "section": "asset",
+      "language": "neutral",
+      "title": "CE2.Framework.Api.dll",
+      "path": "sdk/CE2.Framework.Api.dll",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "fd8f93a254297b3135ff34f922a12f7bdb9d98ceb8864cae8e1fd6edf6616563",
+      "references": [],
+      "asset_type": "public_sdk_reference"
+    },
+    {
+      "id": "sdk:sdk/api/Api.cs",
+      "section": "asset",
+      "language": "neutral",
+      "title": "Api.cs",
+      "path": "sdk/api/Api.cs",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "95d78c3b919f3bafaaa1df0ab66d422531a5069845dcd3600f786d8875a13b0a",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/api/OnlineProviderContracts.cs",
+      "section": "asset",
+      "language": "neutral",
+      "title": "OnlineProviderContracts.cs",
+      "path": "sdk/api/OnlineProviderContracts.cs",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "0b49b1133e7ee98607494aaf4736c3e940c3a9a9b395da666ab1b781ed8e5850",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/api/CE2.Framework.Api.csproj",
+      "section": "asset",
+      "language": "neutral",
+      "title": "CE2.Framework.Api.csproj",
+      "path": "sdk/api/CE2.Framework.Api.csproj",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "e0c7c604ca1e838094425f83c55cb8a4bb07186ff8d6fd2c59ac482974473eb7",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/examples/LocalUiExample/LocalUiExample.cs",
+      "section": "asset",
+      "language": "neutral",
+      "title": "LocalUiExample.cs",
+      "path": "sdk/examples/LocalUiExample/LocalUiExample.cs",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "09ff740bf18f808d21a1029954c8dbc14808814e28f27b3f3ecfc7db8bcc5c99",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/examples/LocalUiExample/LocalUiExample.csproj",
+      "section": "asset",
+      "language": "neutral",
+      "title": "LocalUiExample.csproj",
+      "path": "sdk/examples/LocalUiExample/LocalUiExample.csproj",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "8ac5c51cf9435df060c071380f769865f5b0418b325953537364c07c87579565",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/examples/LocalUiExample/README.md",
+      "section": "asset",
+      "language": "neutral",
+      "title": "README.md",
+      "path": "sdk/examples/LocalUiExample/README.md",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "9631b2ba49ac03058088308fc8888d57f90ec34ad911124c65d1846c0949598e",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/examples/SharedProviderExample/SharedProviderExample.cs",
+      "section": "asset",
+      "language": "neutral",
+      "title": "SharedProviderExample.cs",
+      "path": "sdk/examples/SharedProviderExample/SharedProviderExample.cs",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "cd3368072f0cb14015006fb0f2850dfd72ba80fcfbef9bc8c9d2955963a53638",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/examples/SharedProviderExample/SharedProviderExample.csproj",
+      "section": "asset",
+      "language": "neutral",
+      "title": "SharedProviderExample.csproj",
+      "path": "sdk/examples/SharedProviderExample/SharedProviderExample.csproj",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "ed10c470636578eef06d52e86988d449fbf0c643d20a1ba78495cb7cdc37570c",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/examples/SharedProviderExample/README.md",
+      "section": "asset",
+      "language": "neutral",
+      "title": "README.md",
+      "path": "sdk/examples/SharedProviderExample/README.md",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "d0e6dc88e184f6ac1d234e32bdb081259824626f857acc726839c55758bf95cd",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/examples/SharedProviderExample/ce2mod.json",
+      "section": "asset",
+      "language": "neutral",
+      "title": "ce2mod.json",
+      "path": "sdk/examples/SharedProviderExample/ce2mod.json",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "6bf8d78101651516d4223b8ce9e33350cb624dae4325e523f4331317c804c4d4",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/examples/ReplayExample/ReplayExample.cs",
+      "section": "asset",
+      "language": "neutral",
+      "title": "ReplayExample.cs",
+      "path": "sdk/examples/ReplayExample/ReplayExample.cs",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.replay",
+        "package_versions": "0.1.10",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "02f041c0b6dea5e247038744b1f9e1accc83dbd01c315f85770ca19ddf546cda",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/examples/ReplayExample/ReplayExample.csproj",
+      "section": "asset",
+      "language": "neutral",
+      "title": "ReplayExample.csproj",
+      "path": "sdk/examples/ReplayExample/ReplayExample.csproj",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.replay",
+        "package_versions": "0.1.10",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "6cdff900ab374d02f12bc84bb8dba5c2dfde84da66d9d3dc454cef4daa508ec5",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/examples/ReplayExample/README.md",
+      "section": "asset",
+      "language": "neutral",
+      "title": "README.md",
+      "path": "sdk/examples/ReplayExample/README.md",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.replay",
+        "package_versions": "0.1.10",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "cf2838484c30cc1a19cb2a475750471bd09def64468ebf0fd5b897308ebd57a5",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/contracts/framework.md",
+      "section": "developer",
+      "language": "neutral",
+      "title": "T65公共API契约",
+      "path": "sdk/contracts/framework.md",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "0d76f1b86a8f9206ec8345d83e82ab5d83dd8af114b4bf3674b7333f317a1d05",
+      "references": [
+        "sdk/README.md",
+        "sdk/capabilities/framework.json",
+        "sdk/manifest.json"
+      ]
+    },
+    {
+      "id": "sdk:sdk/capabilities/framework.json",
+      "section": "asset",
+      "language": "neutral",
+      "title": "framework.json",
+      "path": "sdk/capabilities/framework.json",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "5103aa68f4b5f676436f64e8f37fa0e8125af02094027dfe5779d47171ef675b",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/contracts/replay.md",
+      "section": "developer",
+      "language": "neutral",
+      "title": "T65Replay扩展契约",
+      "path": "sdk/contracts/replay.md",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.replay",
+        "package_versions": "0.1.10",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "15eb723af182dd695312a1c27c3bc11f6fdd70e923539e5ceeddb3dfb3b433da",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/capabilities/replay.json",
+      "section": "asset",
+      "language": "neutral",
+      "title": "replay.json",
+      "path": "sdk/capabilities/replay.json",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.replay",
+        "package_versions": "0.1.10",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "752433de3a2e1e2342e1c30ad7914274054f6c8474ecb8a576d74fc9a9051298",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/manifest.json",
+      "section": "asset",
+      "language": "neutral",
+      "title": "manifest.json",
+      "path": "sdk/manifest.json",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "c248097a6cda635737c54a0a9125a3d9dc2f7223db64d0ddd0f9fdaec907e9a5",
+      "references": []
+    },
+    {
+      "id": "sdk:sdk/README.md",
+      "section": "developer",
+      "language": "neutral",
+      "title": "SDK 概览 / SDK overview",
+      "path": "sdk/README.md",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "0768263421b68e2799de1fbbfcb1c6a7397d0dca865f1182531c7f37432b424c",
+      "references": [
+        "developer-prematch-en.md",
+        "developer-prematch-zh.md",
+        "sdk/CE2.Framework.Api.dll",
+        "sdk/RELEASES.md",
+        "sdk/capabilities.md",
+        "sdk/contracts/framework.md",
+        "sdk/contracts/pre-match-en.md",
+        "sdk/contracts/pre-match-zh.md",
+        "sdk/contracts/replay.md",
+        "sdk/examples/LocalUiExample/README.md",
+        "sdk/examples/ReplayExample/README.md",
+        "sdk/examples/SharedProviderExample/README.md",
+        "sdk/manifest.json",
+        "sdk/release-association.json"
+      ]
+    },
+    {
+      "id": "sdk:framework-sdk-zh.md",
+      "section": "developer",
+      "language": "zh",
+      "title": "Framework、Online 与 Replay 公共 SDK",
+      "path": "framework-sdk-zh.md",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "13c459fdb114eeb842fea44f7dd161e48a816874499511348ffc0f73f94e2656",
+      "references": [
+        "developer-prematch-zh.md",
+        "pending-zh.md",
+        "sdk/README.md",
+        "sdk/contracts/framework.md",
+        "sdk/contracts/replay.md",
+        "sdk/examples/LocalUiExample/README.md",
+        "sdk/examples/ReplayExample/README.md",
+        "sdk/examples/SharedProviderExample/README.md"
+      ]
+    },
+    {
+      "id": "sdk:framework-sdk-en.md",
+      "section": "developer",
+      "language": "en",
+      "title": "Framework, Online and Replay public SDK",
+      "path": "framework-sdk-en.md",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "75b63d34b5ea961e8ec40dba63942aa7f5b628d30e76210fe7fd1b298adeb9da",
+      "references": [
+        "developer-prematch-en.md",
+        "pending-en.md",
+        "sdk/README.md",
+        "sdk/contracts/framework.md",
+        "sdk/contracts/replay.md",
+        "sdk/examples/LocalUiExample/README.md",
+        "sdk/examples/ReplayExample/README.md",
+        "sdk/examples/SharedProviderExample/README.md"
+      ]
+    },
+    {
+      "id": "sdk:sdk/capabilities.md",
+      "section": "developer",
+      "language": "neutral",
+      "title": "SDK 能力索引 / SDK capability index",
+      "path": "sdk/capabilities.md",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "sha256": "a4960f4c5ea730278e19fba3059019f7ce4b1fb34b69d8684cd4d4d6e20c7abc",
+      "references": [
+        "sdk/RELEASES.md",
+        "sdk/contracts/framework.md",
+        "sdk/contracts/pre-match-en.md",
+        "sdk/contracts/pre-match-zh.md",
+        "sdk/contracts/replay.md"
+      ]
+    },
+    {
+      "id": "developer-prematch-zh",
+      "path": "developer-prematch-zh.md",
+      "title": "开局前规则提供者",
+      "section": "developer",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "references": [
+        "sdk/capabilities/online-pre-match.json",
+        "sdk/contracts/pre-match-zh.md",
+        "sdk/examples/PreMatchProviderExample/README-zh.md"
+      ],
+      "export": true,
+      "sha256": "2fb14669334961c6fafda8e35b01571e1c97fc48e077bd28c4d7fe1c504230b6"
+    },
+    {
+      "id": "contract-prematch-zh",
+      "path": "sdk/contracts/pre-match-zh.md",
+      "title": "开局前规则契约",
+      "section": "developer",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "f791cd1a31e2d38741703086c78892cfe7f9d9f3d7a31f558b9a3a7a00b728e4"
+    },
+    {
+      "id": "example-prematch-zh",
+      "path": "sdk/examples/PreMatchProviderExample/README-zh.md",
+      "title": "开局前规则提供者编译示例",
+      "section": "developer",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "a2d046b90ffd587ecac64bb0f1eef85c748a0266b43d5f090be5396009f6e546"
+    },
+    {
+      "id": "developer-prematch-en",
+      "path": "developer-prematch-en.md",
+      "title": "Pre-match rule providers",
+      "section": "developer",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "references": [
+        "sdk/capabilities/online-pre-match.json",
+        "sdk/contracts/pre-match-en.md",
+        "sdk/examples/PreMatchProviderExample/README-en.md"
+      ],
+      "export": true,
+      "sha256": "e50524e122982f7507c636af04c72097119e795e8c7cd85653eb47806ec9c0b3"
+    },
+    {
+      "id": "contract-prematch-en",
+      "path": "sdk/contracts/pre-match-en.md",
+      "title": "Pre-match rule contract",
+      "section": "developer",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "60901211775507cb9e17805f50616ed1b2f4304b2c533b8b2518a049ade04186"
+    },
+    {
+      "id": "example-prematch-en",
+      "path": "sdk/examples/PreMatchProviderExample/README-en.md",
+      "title": "Pre-match provider example",
+      "section": "developer",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "9b15c0810598f74a4258c8969a6d5351054d7414044dadd8c54be8e29de5465d"
+    },
+    {
+      "id": "online-pre-match-capability",
+      "path": "sdk/capabilities/online-pre-match.json",
+      "title": "Pre-match capability metadata",
+      "section": "asset",
+      "language": "neutral",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "bdc2e26cb531ea1c05cccf865f0c2cfd0afcf983ed08ba6d1bff5a2d4548cd81"
+    },
+    {
+      "id": "example-prematch-cs",
+      "path": "sdk/examples/PreMatchProviderExample/PreMatchProviderExample.cs",
+      "title": "Pre-match C# source",
+      "section": "asset",
+      "language": "neutral",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "db8e7c1f1ec990cecc056fa40a64675dea72cd429927cb3902639c33ef0814c4"
+    },
+    {
+      "id": "example-prematch-csproj",
+      "path": "sdk/examples/PreMatchProviderExample/PreMatchProviderExample.csproj",
+      "title": "Pre-match C# project",
+      "section": "asset",
+      "language": "neutral",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "references": [],
+      "export": true,
+      "sha256": "111f446973ad4b91d771dc9735fb8dc1060665a015ab11b028d16fb8269a4bb0"
+    },
+    {
+      "id": "player-territory-zh",
+      "path": "player-territory-zh.md",
+      "title": "梓奇的领地拓展",
+      "section": "player",
+      "language": "zh",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.territory",
+        "package_versions": "0.1.0",
+        "api_version": "1"
+      },
+      "references": [
+        "player-loaded-zh.md",
+        "player-online-zh.md"
+      ],
+      "export": false,
+      "sha256": "d0d3b402702a9666896fee1c8abae4ea187d41a71c242b7316b7dce271380955"
+    },
+    {
+      "id": "player-territory-en",
+      "path": "player-territory-en.md",
+      "title": "ZiQi’s Territory Expansion",
+      "section": "player",
+      "language": "en",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.territory",
+        "package_versions": "0.1.0",
+        "api_version": "1"
+      },
+      "references": [
+        "player-loaded-en.md",
+        "player-online-en.md"
+      ],
+      "export": false,
+      "sha256": "23c4a52a2b5eb8b1ee5b1f0426463150dc49146f43538ebb36f1807d1407e4f7"
+    },
+    {
+      "id": "sdk:sdk/LICENSE",
+      "section": "asset",
+      "language": "neutral",
+      "title": "LICENSE",
+      "path": "sdk/LICENSE",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "references": [],
+      "sha256": "2807ba11fd24d49092198b81206da1c5d305b195f9b9423e327a6e0402e0b1d3"
+    },
+    {
+      "id": "sdk:sdk/RELEASES.md",
+      "section": "asset",
+      "language": "neutral",
+      "title": "RELEASES.md",
+      "path": "sdk/RELEASES.md",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "references": [],
+      "sha256": "5ee42362d640e3ea4e4c74b558a037407a13be9f9820badf477a701c102bcb10"
+    },
+    {
+      "id": "sdk:sdk/third-party-licenses/BepInEx-LICENSE.txt",
+      "section": "asset",
+      "language": "neutral",
+      "title": "BepInEx-LICENSE.txt",
+      "path": "sdk/third-party-licenses/BepInEx-LICENSE.txt",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "references": [],
+      "sha256": "e6e534ef6f4347b6449407ee046a3d09cb0174c6f688c996ad0bed94b74b3933"
+    },
+    {
+      "id": "sdk:sdk/third-party-licenses/Harmony-original-LICENSE.txt",
+      "section": "asset",
+      "language": "neutral",
+      "title": "Harmony-original-LICENSE.txt",
+      "path": "sdk/third-party-licenses/Harmony-original-LICENSE.txt",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "references": [],
+      "sha256": "27e65b8adeedd73c2f76088346efa3756a00e4e88cca5ace0c196ce1733ef570"
+    },
+    {
+      "id": "sdk:sdk/third-party-licenses/HarmonyX-LICENSE.txt",
+      "section": "asset",
+      "language": "neutral",
+      "title": "HarmonyX-LICENSE.txt",
+      "path": "sdk/third-party-licenses/HarmonyX-LICENSE.txt",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "references": [],
+      "sha256": "7e54ab4766ef78637a05fb3454663a66de6bb960dbd4c7088890ed76b0844f36"
+    },
+    {
+      "id": "sdk:sdk/third-party-licenses/Mono.Cecil-LICENSE.txt",
+      "section": "asset",
+      "language": "neutral",
+      "title": "Mono.Cecil-LICENSE.txt",
+      "path": "sdk/third-party-licenses/Mono.Cecil-LICENSE.txt",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "references": [],
+      "sha256": "13d58ecbed676511c0c4c4009bff107025e50007ff5e7901dc562700ec62509e"
+    },
+    {
+      "id": "sdk:sdk/third-party-licenses/MonoMod-LICENSE.txt",
+      "section": "asset",
+      "language": "neutral",
+      "title": "MonoMod-LICENSE.txt",
+      "path": "sdk/third-party-licenses/MonoMod-LICENSE.txt",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "references": [],
+      "sha256": "0b64833222e3c6a426ad29362d26334619fe02eaf2b89ea9c37805521896c920"
+    },
+    {
+      "id": "sdk:sdk/third-party-licenses/UnityDoorstop-LICENSE.txt",
+      "section": "asset",
+      "language": "neutral",
+      "title": "UnityDoorstop-LICENSE.txt",
+      "path": "sdk/third-party-licenses/UnityDoorstop-LICENSE.txt",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "references": [],
+      "sha256": "20c17d8b8c48a600800dfd14f95d5cb9ff47066a9641ddeab48dc54aec96e331"
+    },
+    {
+      "id": "sdk:sdk/release-association.json",
+      "section": "asset",
+      "language": "neutral",
+      "title": "release-association.json",
+      "path": "sdk/release-association.json",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "export": true,
+      "references": [],
+      "sha256": "177f3300569d0289518bf372d8211f2305241356677e894b91f07307544c5fc2"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "manager.package-schema",
+      "title": {
+        "zh": "管理器包格式",
+        "en": "Manager package schema"
+      },
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.2.0",
+        "api_version": "package-schema-1"
+      },
+      "documents": [
+        "package-zh.md",
+        "package-en.md"
+      ],
+      "context": "packaging/import; not a game runtime API",
+      "tests": "Existing package validation; follow package standard"
+    },
+    {
+      "id": "loader.minimal-plugin",
+      "title": {
+        "zh": "BepInEx最小日志插件",
+        "en": "BepInEx minimal logging plugin"
+      },
+      "status": "published",
+      "provider": {
+        "id": "BepInEx",
+        "package_versions": "5.4.23.5",
+        "api_version": "5"
+      },
+      "documents": [
+        "developer-zh.md",
+        "developer-en.md",
+        "examples/MinimalMod.cs",
+        "examples/MinimalMod.csproj"
+      ],
+      "context": "Awake initialization; optional Ready only after initialization",
+      "tests": "Build and actual load log; no new runtime verification claimed"
+    },
+    {
+      "id": "manager.dependency-rules",
+      "title": {
+        "zh": "按 Mod ID 声明依赖",
+        "en": "Dependencies by Mod ID"
+      },
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.3.0",
+        "api_version": "dependency-rules-1"
+      },
+      "documents": [
+        "package-zh.md",
+        "package-en.md"
+      ],
+      "context": "Package declaration. Multiplayer conditions use the actual session context.",
+      "tests": "Bounded parser and isolated load-order checks."
+    },
+    {
+      "id": "manager.unified-accounts",
+      "title": {
+        "zh": "统一账号与配置同步",
+        "en": "Unified accounts and profile sync"
+      },
+      "status": "published",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.3.0",
+        "api_version": "account-sync-1"
+      },
+      "documents": [
+        "package-zh.md",
+        "package-en.md"
+      ],
+      "context": "Role-based publishing and configuration sync.",
+      "tests": "Isolated account/configuration checks. Service availability is checked by the manager."
+    },
+    {
+      "id": "framework.module",
+      "title": {
+        "zh": "framework.module",
+        "en": "framework.module"
+      },
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/framework.md",
+        "sdk/manifest.json",
+        "framework-sdk-zh.md",
+        "framework-sdk-en.md"
+      ],
+      "capability_version": 1,
+      "verification": "compiled_native_unverified",
+      "public_types": [
+        "IFramework",
+        "IModuleContext",
+        "IMainThread",
+        "IEventBus"
+      ]
+    },
+    {
+      "id": "framework.config",
+      "title": {
+        "zh": "framework.config",
+        "en": "framework.config"
+      },
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/framework.md",
+        "sdk/manifest.json",
+        "framework-sdk-zh.md",
+        "framework-sdk-en.md"
+      ],
+      "capability_version": 1,
+      "verification": "compiled_native_unverified",
+      "public_types": [
+        "IConfiguration",
+        "ILocalization",
+        "ISettingsRegistry",
+        "ILogService"
+      ]
+    },
+    {
+      "id": "framework.ui",
+      "title": {
+        "zh": "framework.ui",
+        "en": "framework.ui"
+      },
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/framework.md",
+        "sdk/manifest.json",
+        "framework-sdk-zh.md",
+        "framework-sdk-en.md"
+      ],
+      "capability_version": 1,
+      "verification": "compiled_native_unverified",
+      "public_types": [
+        "IUiService",
+        "UiElement",
+        "IUiView"
+      ]
+    },
+    {
+      "id": "framework.presentation",
+      "title": {
+        "zh": "framework.presentation",
+        "en": "framework.presentation"
+      },
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/framework.md",
+        "sdk/manifest.json",
+        "framework-sdk-zh.md",
+        "framework-sdk-en.md"
+      ],
+      "capability_version": 1,
+      "verification": "compiled_native_unverified",
+      "public_types": [
+        "IHotkeyService",
+        "ISelectionService",
+        "ICameraService",
+        "UserViewingIntentEvent"
+      ],
+      "pending": [
+        "local_selection_set",
+        "minimap_intent"
+      ]
+    },
+    {
+      "id": "framework.entity",
+      "title": {
+        "zh": "framework.entity",
+        "en": "framework.entity"
+      },
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/framework.md",
+        "sdk/manifest.json",
+        "framework-sdk-zh.md",
+        "framework-sdk-en.md"
+      ],
+      "capability_version": 1,
+      "verification": "compiled_native_unverified",
+      "public_types": [
+        "IEntityService",
+        "EntityHandle",
+        "EntityChangedEvent"
+      ]
+    },
+    {
+      "id": "framework.services",
+      "title": {
+        "zh": "framework.services",
+        "en": "framework.services"
+      },
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/framework.md",
+        "sdk/manifest.json",
+        "framework-sdk-zh.md",
+        "framework-sdk-en.md"
+      ],
+      "capability_version": 1,
+      "verification": "compiled_native_unverified",
+      "public_types": [
+        "IServiceRegistry",
+        "IExtensionStateRegistry"
+      ]
+    },
+    {
+      "id": "framework.native-recording",
+      "title": {
+        "zh": "framework.native-recording",
+        "en": "framework.native-recording"
+      },
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.framework",
+        "package_versions": "0.1.4",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/framework.md",
+        "sdk/manifest.json",
+        "framework-sdk-zh.md",
+        "framework-sdk-en.md"
+      ],
+      "capability_version": 1,
+      "verification": "compiled_native_unverified",
+      "public_types": [
+        "INativeRecordingService",
+        "ReplayReliabilityEvent"
+      ]
+    },
+    {
+      "id": "online.contracts",
+      "title": {
+        "zh": "online.contracts",
+        "en": "online.contracts"
+      },
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/framework.md",
+        "sdk/manifest.json",
+        "framework-sdk-zh.md",
+        "framework-sdk-en.md"
+      ],
+      "capability_version": 1,
+      "verification": "contract_unreleased",
+      "public_types": [
+        "IOnlineSessionService",
+        "ISharedCommandService",
+        "ISynchronizedCommandRegistry",
+        "ISharedCommandProvider",
+        "IReplayExtensionRegistry",
+        "IHealerFollowService",
+        "IPresentationTrackService",
+        "IObserverRoleService",
+        "IRecordingRequirementsService"
+      ]
+    },
+    {
+      "id": "replay.library",
+      "title": {
+        "en": "Local native replay library and isolated playback requirements",
+        "zh": "本地原生录像库与独立回放配置引用"
+      },
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.replay",
+        "package_versions": "0.1.10",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/replay.md",
+        "sdk/manifest.json",
+        "framework-sdk-zh.md",
+        "framework-sdk-en.md"
+      ],
+      "capability_version": 1,
+      "verification": "compiled-runtime-pending",
+      "public_types": [],
+      "provider_interface": "ZiQi.CE2.Replay.IReplayRequirementsService",
+      "interface_in_exported_sdk": false
+    },
+    {
+      "id": "replay.presentation",
+      "title": {
+        "zh": "replay.presentation",
+        "en": "replay.presentation"
+      },
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.replay",
+        "package_versions": "0.1.10",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/replay.md",
+        "sdk/manifest.json",
+        "framework-sdk-zh.md",
+        "framework-sdk-en.md"
+      ],
+      "capability_version": 1,
+      "verification": "compiled-runtime-pending",
+      "public_types": [
+        "IPresentationTrackService",
+        "IObserverRoleService",
+        "ICameraService",
+        "UserViewingIntentEvent",
+        "PresentationTrackCompletedEvent",
+        "ReplayReliabilityEvent"
+      ]
+    },
+    {
+      "id": "replay.extensions",
+      "title": {
+        "zh": "replay.extensions",
+        "en": "replay.extensions"
+      },
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.replay",
+        "package_versions": "0.1.10",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/replay.md",
+        "sdk/manifest.json",
+        "framework-sdk-zh.md",
+        "framework-sdk-en.md"
+      ],
+      "capability_version": 1,
+      "verification": "metadata-only-shared-restore-owned-by-online",
+      "public_types": [
+        "IReplayExtensionRegistry",
+        "IExtensionStateRegistry"
+      ]
+    },
+    {
+      "id": "ziqi.online.pre-match",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/pre-match-zh.md",
+        "sdk/contracts/pre-match-en.md",
+        "sdk/capabilities/online-pre-match.json"
+      ],
+      "title": {
+        "zh": "开局前规则",
+        "en": "Pre-match rules"
+      },
+      "capability_version": 1,
+      "verification": "targeted_native_provider_compile_only_example"
+    },
+    {
+      "id": "ziqi.online.pre-match.lobby",
+      "status": "published",
+      "provider": {
+        "id": "cn.ziqi.ce2.online",
+        "package_versions": "0.1.37",
+        "api_version": "1"
+      },
+      "documents": [
+        "sdk/contracts/pre-match-zh.md",
+        "sdk/contracts/pre-match-en.md",
+        "sdk/capabilities/online-pre-match.json"
+      ],
+      "title": {
+        "zh": "开局前规则大厅展示",
+        "en": "Pre-match lobby presentation"
+      },
+      "capability_version": 1,
+      "verification": "published_interface",
+      "public_types": [
+        "IPreMatchLobbyView"
+      ]
+    }
+  ]
+}

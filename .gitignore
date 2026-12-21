@@ -1,0 +1,13 @@
+/.build/
+/.venv/
+__pycache__/
+*.py[cod]
+**/bin/
+**/obj/
+/resources/service.json
+/resources/server-cert.pem
+*.dpapi
+*.pem
+*.key
+*.pfx
+.env

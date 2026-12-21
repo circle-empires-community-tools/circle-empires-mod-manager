@@ -1,0 +1,7 @@
+{
+  "name": "MinimalMod",
+  "version_number": "1.0.0",
+  "description": "Minimal Circle Empires 2 BepInEx plugin",
+  "website_url": "",
+  "dependencies": ["BepInEx-BepInExPack-5.4.2305"]
+}

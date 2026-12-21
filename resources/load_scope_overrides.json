@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "items": [
+    {
+      "id": "ziqi_star.ce2.basiccontrols",
+      "version": "0.1.8",
+      "sha256": "ccc28d86c64112458646c71a5d9c976f2a7966f2a78c3219b84e666e8cf8015b",
+      "load_scope": "local"
+    },
+    {
+      "id": "ziqi_star.ce2.basiccontrols",
+      "version": "0.1.9",
+      "sha256": "d6c0d2d987ca1dd4e27cebb044f9c2e1486304419e0352593c91320ea3047e1c",
+      "load_scope": "local"
+    },
+    {
+      "id": "cn.ziqi.ce2.experience",
+      "version": "0.1.4",
+      "sha256": "9469571c00a820945ce780669f18632a8d9ebd2c0c9aee1d7e9a63d04b8fb44f",
+      "load_scope": "local"
+    },
+    {
+      "id": "cn.ziqi.ce2.online",
+      "version": "0.1.8",
+      "sha256": "0980b65afdcfc14eba3b2af20e8e37d86d94ee0f8a976d343586f87829d8b38b",
+      "load_scope": "synchronized"
+    },
+    {
+      "id": "cn.ziqi.ce2.online",
+      "version": "0.1.9",
+      "sha256": "7d26fa39c85e5e9d6dc63885e65602d10ac3f26afbc6f2c698f98f59b778bc84",
+      "load_scope": "synchronized"
+    },
+    {
+      "id": "cn.ziqi.ce2.capacity",
+      "version": "0.1.2",
+      "sha256": "c792dd4f4eff10bbd4581d8a7aa97779dcd4fe07f96c561a8edc88c8ee58fc4d",
+      "load_scope": "synchronized"
+    },
+    {
+      "id": "local.ce2.mppickfrom3",
+      "version": "0.3.7",
+      "sha256": "fd0935aee63f3497f949c5c89966e516f65af0b94f9c54cea1508f4002c3b944",
+      "load_scope": "synchronized"
+    },
+    {
+      "id": "local.ce2.wizardattackfix",
+      "version": "0.2.0",
+      "sha256": "a0c8be4660a9204f27e5be0d524ec175c36768897b772356631bc09b0582b968",
+      "load_scope": "synchronized"
+    },
+    {
+      "id": "nana.ce2.balance",
+      "version": "1.0.2",
+      "sha256": "4f523c7031bbaebf421f4eb88052a1c02d3508ab3f140c77c5b6897238ee3cfe",
+      "load_scope": "synchronized"
+    }
+  ]
+}

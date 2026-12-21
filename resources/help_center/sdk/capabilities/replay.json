@@ -1,0 +1,56 @@
+{
+  "format": "ce2-capability-index-v1",
+  "providerId": "cn.ziqi.ce2.replay",
+  "packageVersion": "0.1.10",
+  "scope": "local",
+  "status": "published",
+  "author": "ZiQi_Star",
+  "apiVersion": 1,
+  "contract": "../contracts/replay.md",
+  "capabilities": [
+    {
+      "id": "replay.library",
+      "version": 1,
+      "domain": "LocalPresentation",
+      "interface": "ZiQi.CE2.Replay.IReplayRequirementsService",
+      "status": "published_contract",
+      "purpose": {
+        "en": "Local native replay library and isolated playback requirements",
+        "zh": "本地原生录像库与独立回放配置引用"
+      },
+      "historicalStatus": "compiled-runtime-pending",
+      "currentEvidence": "native_cold_replay"
+    },
+    {
+      "id": "replay.presentation",
+      "version": 1,
+      "domain": "LocalPresentation",
+      "consumes": [
+        "IPresentationTrackService",
+        "IObserverRoleService",
+        "ICameraService",
+        "UserViewingIntentEvent",
+        "PresentationTrackCompletedEvent",
+        "ReplayReliabilityEvent"
+      ],
+      "status": "published_contract",
+      "historicalStatus": "compiled-runtime-pending"
+    },
+    {
+      "id": "replay.extensions",
+      "version": 1,
+      "domain": "LocalPresentation",
+      "consumes": [
+        "IReplayExtensionRegistry",
+        "IExtensionStateRegistry"
+      ],
+      "status": "published_contract",
+      "historicalStatus": "metadata-only-shared-restore-owned-by-online"
+    }
+  ],
+  "releaseVerification": {
+    "nativeBuild": "1.285",
+    "coldReplayComparableChecksums": 8,
+    "mismatches": 0
+  }
+}

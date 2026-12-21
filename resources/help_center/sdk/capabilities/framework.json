@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "provider": {
+    "id": "cn.ziqi.ce2.framework",
+    "packageVersion": "0.1.4",
+    "apiVersion": 1,
+    "loadScope": "local",
+    "status": "published"
+  },
+  "sdk": {
+    "assembly": "CE2.Framework.Api.dll",
+    "target": "netstandard2.1",
+    "namespace": "ZiQi.CE2.Framework",
+    "definition": "../api/Api.cs",
+    "onlineProviderDefinition": "../api/OnlineProviderContracts.cs",
+    "contract": "../contracts/framework.md"
+  },
+  "candidateAssemblySha256": {
+    "CE2.Framework.Api.dll": "1f8ca90339ac341b8d11cabbfd4dc38893f28ee9251969c2a0f06b2f7da37cab",
+    "CE2.Framework.dll": "b530d0345083f20b9365f5bf17763fea9e151e3a07772cd57a2a4dff4369b982"
+  },
+  "capabilities": [
+    {
+      "id": "framework.module",
+      "version": 1,
+      "types": [
+        "IFramework",
+        "IModuleContext",
+        "IMainThread",
+        "IEventBus"
+      ],
+      "status": "published_contract",
+      "historicalStatus": "compiled_native_unverified"
+    },
+    {
+      "id": "framework.config",
+      "version": 1,
+      "types": [
+        "IConfiguration",
+        "ILocalization",
+        "ISettingsRegistry",
+        "ILogService"
+      ],
+      "status": "published_contract",
+      "historicalStatus": "compiled_native_unverified"
+    },
+    {
+      "id": "framework.ui",
+      "version": 1,
+      "types": [
+        "IUiService",
+        "UiElement",
+        "IUiView"
+      ],
+      "status": "published_contract",
+      "historicalStatus": "compiled_native_unverified"
+    },
+    {
+      "id": "framework.presentation",
+      "version": 1,
+      "types": [
+        "IHotkeyService",
+        "ISelectionService",
+        "ICameraService",
+        "UserViewingIntentEvent"
+      ],
+      "status": "published_contract",
+      "pending": [
+        "local_selection_set",
+        "minimap_intent"
+      ],
+      "historicalStatus": "compiled_native_unverified"
+    },
+    {
+      "id": "framework.entity",
+      "version": 1,
+      "types": [
+        "IEntityService",
+        "EntityHandle",
+        "EntityChangedEvent"
+      ],
+      "status": "published_contract",
+      "historicalStatus": "compiled_native_unverified"
+    },
+    {
+      "id": "framework.services",
+      "version": 1,
+      "types": [
+        "IServiceRegistry",
+        "IExtensionStateRegistry"
+      ],
+      "status": "published_contract",
+      "historicalStatus": "compiled_native_unverified"
+    },
+    {
+      "id": "framework.native-recording",
+      "version": 1,
+      "types": [
+        "INativeRecordingService",
+        "ReplayReliabilityEvent"
+      ],
+      "status": "published_contract",
+      "historicalStatus": "compiled_native_unverified"
+    },
+    {
+      "id": "online.contracts",
+      "version": 1,
+      "provider": "cn.ziqi.ce2.online",
+      "types": [
+        "IOnlineSessionService",
+        "ISharedCommandService",
+        "ISynchronizedCommandRegistry",
+        "ISharedCommandProvider",
+        "IReplayExtensionRegistry",
+        "IHealerFollowService",
+        "IPresentationTrackService",
+        "IObserverRoleService",
+        "IRecordingRequirementsService"
+      ],
+      "status": "published_contract",
+      "historicalStatus": "contract_unreleased",
+      "packageVersion": "0.1.37"
+    }
+  ],
+  "examples": [
+    {
+      "id": "local-ui",
+      "source": "../examples/LocalUiExample/LocalUiExample.cs",
+      "project": "../examples/LocalUiExample/LocalUiExample.csproj",
+      "status": "compiled_native_targeted_verified",
+      "verification": "compile_only",
+      "nativeVerification": "local_hotkey_and_button_callbacks"
+    },
+    {
+      "id": "shared-command",
+      "source": "../examples/SharedProviderExample/SharedProviderExample.cs",
+      "project": "../examples/SharedProviderExample/SharedProviderExample.csproj",
+      "status": "compiled_native_targeted_verified",
+      "verification": "compile_and_pure_provider_smoke",
+      "nativeVerification": "authenticated_two_peer_native_shared_apply_and_state_match"
+    },
+    {
+      "id": "replay-extension",
+      "source": "../examples/ReplayExample/ReplayExample.cs",
+      "project": "../examples/ReplayExample/ReplayExample.csproj",
+      "status": "compiled_native_targeted_verified",
+      "verification": "compile_only",
+      "nativeVerification": "local_ui_extension_capture_and_restore"
+    }
+  ],
+  "candidateManifest": "../manifest.json",
+  "exportedReferenceAssemblySha256": "fd8f93a254297b3135ff34f922a12f7bdb9d98ceb8864cae8e1fd6edf6616563",
+  "releaseVerification": {
+    "nativeBuild": "1.285",
+    "apiSignatureCount": 457,
+    "targeted": [
+      "module_ready",
+      "camera_position_and_zoom",
+      "native_save_and_replay",
+      "two_peer_native_start_and_recovery"
+    ],
+    "communityExampleExecution": "historical_examples_not_rerun"
+  }
+}

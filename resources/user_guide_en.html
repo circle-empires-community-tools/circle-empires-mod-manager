@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';"><title>Circle Empires 2 Mod Manager — User Guide</title><style>
+:root{color-scheme:dark;--bg:#101820;--panel:#18242e;--line:#30434f;--text:#edf4f2;--muted:#a6b8bd;--accent:#91e3c5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.65 "Microsoft YaHei UI",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:38px 20px 56px}
+header,section{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:22px 27px;margin-bottom:16px}
+header{background:radial-gradient(ellipse at 100% 0%,#254942,var(--panel) 57%)}
+h1,h2,h3,p{margin:0 0 10px}
+h1{font-size:clamp(24px,5vw,39px);line-height:1.2}
+h2{font-size:21px} h3{font-size:16px}
+.kicker,a,summary{color:var(--accent)} .kicker{font-size:13px;letter-spacing:.08em;font-weight:700}
+p{color:var(--muted)} strong{color:var(--text)}
+nav{display:flex;gap:12px 20px;flex-wrap:wrap;margin:16px 2px}
+ol,ul{margin:.5em 0;padding-left:1.5em} li{margin:.35em 0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.grid article{padding:12px 15px;background:#1c2b36;border-radius:8px}
+a:focus-visible{outline:2px solid #f0c38b;outline-offset:4px}
+@media(max-width:620px){.grid{grid-template-columns:1fr}header,section{padding:16px}}
+</style></head><body><main><header><p class="kicker">CIRCLE EMPIRES II / WINDOWS · OFFLINE GUIDE</p>
+<h1>Circle Empires 2 Mod Manager</h1><p>Developer ZiQi_Star</p><p>Launch the game, manage profiles and community Mods, and join multiplayer rooms.</p></header>
+<nav aria-label="Contents"><a href="#start">Get started</a><a href="#mods">Mods and profiles</a><a href="#shop">Store and subscriptions</a><a href="#online">Multiplayer</a><a href="#updates">Updates</a><a href="#support">Feedback and diagnostics</a></nav>
+<section id="start"><h2>Get started</h2><ol>
+<li>Install Circle Empires 2 in Steam and confirm that the game starts normally. Close it before preparing a Mod launch.</li>
+<li>Open the manager. If Steam cannot be found, select the folder containing steam.exe. Settings shows the detected game directory and local Mod package directory. You can choose another folder and save it there.</li>
+<li>Open Mod Store to install a Mod, add it to a profile, and enable its switch. New profiles start with no Mods enabled.</li>
+<li>Start Game uses the selected profile. Start Vanilla launches the original game through Steam.</li></ol></section>
+<section id="mods"><h2>Mods and profiles</h2><p>Settings shows the actual paths in use. Changing the Mod package directory moves only the local ZIP library. New users can keep automatic detection.</p><ul>
+<li>Add opens the local library. Select several Mods and add them together. Import Mod in that window accepts ZIP packages. Show other local versions lets you select an older installed version.</li>
+<li>Each profile selects one version of a Mod. Switches and the order set by dragging the left handle are saved. Remove takes the Mod out of the current profile. Other profiles can continue using it.</li>
+<li>Export Package and Import Package transfer a profile with its selected Mod packages. Keep publisher credentials private when sharing.</li>
+<li>Mod Store uses Subscribe to obtain and follow Mods and their prerequisites. Subscription, installation, profile membership and enabled state are separate. Enable a Mod in the current profile when needed. Development Standard explains the ZIP format.</li>
+<li>A yellow warning identifies an available update or a different target game build. Hover over it to see the reason. The selected version can still be launched. A Mod marked enabled can be checked against its actual loaded status after starting the game.</li></ul>
+<div class="grid"><article><h3>ZiQi's Experience Fix</h3><p>Right-click eligible custom recipes in the white candidate list to delete them. Auto Sort reorders the current leader's active build list. System recipes and referenced or still-active recipes are protected.</p></article>
+<article><h3>ZiQi's Multiplayer Service</h3><p>Provides service rooms with direct tunneling or server relay and reports Mod differences. Both players enable it and launch through the manager.</p></article>
+<article><h3>ZiQi's Multiplayer Capacity Extension</h3><p>The intended limit is up to eight players including the host. The map must accommodate the players and participating clients need the matching extension.</p></article></div></section>
+<p>In Mod Store, Uninstall local Mod lets you select installed versions, review profile references, and confirm removal of those ZIPs and references. Author visibility verifies an existing original publisher credential before hiding or restoring your listing, including hidden works queried by ID. Edit metadata changes the summary, full description and feature tags without republishing a DLL. Author and administrator visibility are independent; restoring your listing does not remove administrator restrictions. A matching author name grants no management access.</p><section id="shop"><h2>Store, subscriptions and authors</h2><ul>
+<li>Enter a name, author, ID, summary or feature keyword, then click Search. Select multiple feature tags and filter load scope separately. A green badge means Local load; orange means Multiplayer sync. Versions without reliable classification show Scope unverified. Tags do not determine scope.</li>
+<li>Refresh preserves the query, filters, order and a selection still present in the results. A failed refresh retains previous results. Refresh alone does not download files or change subscriptions or profiles. Click Name, Author, Version, Scope, Published or Last updated to change sort order; the entire directory is sorted before pagination.</li>
+<li>Published is the work's first public release; Last updated is its latest program version release. Unknown historical times show “—”. Editing a summary or tags does not count as a program update. Store and installed Details show the author's description, actual dependencies, tags and times. Online details use the exact version; offline details fall back to the local ZIP README. Unknown dependencies mean missing metadata, not that no prerequisites are required.</li>
+<li>Review prerequisites and installation status before confirming a subscription. Required prerequisites remain tracked. Automatic updates are on by default; disable them globally in Subscriptions or per Mod in Update options. Candidates are applied after the game and room exit. Previous versions are retained and can be selected from the local library. New members stay disabled; prerequisites explicitly disabled or removed from a profile are not silently enabled or re-added.</li>
+<li>Missing prerequisites, required-versus-actual version differences and target game build differences are warnings. Download, update, explicit version selection and launch remain available. Only one version per ID is loaded; an older prerequisite declaration does not silently downgrade the user's selection. Permission to continue does not guarantee that a plugin works without its prerequisites.</li>
+<li>Uploads require 1–5 controlled feature tags. Review the summary, full description and new version's prerequisites. Dependency changes affect only a temporary new ZIP; the source ZIP is preserved. Confirm the actual upload SHA-256, tags and dependencies before publishing. Different bytes under the same ID/version require a higher version number. If the ZIP is published but metadata saving fails, the manager reports that separately; use Edit metadata to save it later.</li>
+</ul></section><section id="online"><h2>Host or join a room</h2><ol>
+<li>Start the game with the Multiplayer Service Mod enabled and check its loaded status.</li>
+<li>Open the normal multiplayer room list. Hosts choose Direct Tunnel or Relay. Service rooms appear with an orange marker and the host's name.</li>
+<li>Guests select the matching service room and wait for the connection status. If direct tunneling fails, the host can create a relay room.</li></ol>
+<p>Room warnings identify missing Mods, different versions or settings. Follow the room's instructions to resolve a difference or continue where offered. The game still performs its native start checks.</p></section>
+<section id="updates"><h2>Updates</h2><p>Check App Updates checks the manager. Confirm the update to download, verify and replace it. Close the game and any room before installation. Each Mod row has its own Check Updates action. Choose the version to install and apply to the profile.</p>
+</section>
+<section id="support"><h2>Feedback and diagnostics</h2><p>Use Report a Problem to describe the issue. Paste a screenshot with Ctrl+V or press + to choose PNG/JPEG files. Preview and remove attachments before submitting. Up to four images are accepted, each up to 3 MiB and 6 MiB total. Cover private information visible in screenshots. Search for and explicitly select one or more recipient authors and related Mods. Review the recipients and shared images before submission. Leave authors empty for an uncertain or manager issue handled by the maintainer. An author receives only necessary sanitized data and authorized images from reports explicitly addressed to them; linking a work does not grant access. Full logs are not expanded in the form.</p>
+<p>Automatic diagnostics are enabled by default. You can disable them independently in the manager without disabling multiplayer. The manual feedback action remains available. Automatic diagnostics and historical private reports remain with the maintainer and are not broadcast to authors. Screenshots are attached only through explicit manual submission.</p>
+<p>Messages and feedback on the home screen shows the unread count. Authors using their original publisher identity can read feedback explicitly addressed to them and authorized attachments. Administrators can view all new feedback. Opening a message can mark it read; refreshing the list does not mark it read.</p>
+<p>If in-app feedback cannot be submitted, contact ZiQi_Star at <a href="mailto:colsuaustyn099@gmail.com">colsuaustyn099@gmail.com</a>. Include the manager version, the steps that caused the issue and any report number. Check screenshots and logs before sending them.</p></section></main></body></html>

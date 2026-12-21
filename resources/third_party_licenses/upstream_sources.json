@@ -1,0 +1,47 @@
+[
+  {
+    "file": "BepInEx-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/BepInEx/BepInEx/v5.4.23.5/LICENSE",
+    "sha256": "e6e534ef6f4347b6449407ee046a3d09cb0174c6f688c996ad0bed94b74b3933"
+  },
+  {
+    "file": "HarmonyX-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/BepInEx/HarmonyX/v2.9.0/LICENSE",
+    "sha256": "7e54ab4766ef78637a05fb3454663a66de6bb960dbd4c7088890ed76b0844f36"
+  },
+  {
+    "file": "Mono.Cecil-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/jbevain/cecil/0.10.4/LICENSE.txt",
+    "sha256": "13d58ecbed676511c0c4c4009bff107025e50007ff5e7901dc562700ec62509e"
+  },
+  {
+    "file": "MonoMod-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/MonoMod/MonoMod/v22.01.29.01/LICENSE",
+    "sha256": "0b64833222e3c6a426ad29362d26334619fe02eaf2b89ea9c37805521896c920"
+  },
+  {
+    "file": "UnityDoorstop-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/NeighTools/UnityDoorstop/v4.5.0/LICENSE",
+    "sha256": "20c17d8b8c48a600800dfd14f95d5cb9ff47066a9641ddeab48dc54aec96e331"
+  },
+  {
+    "file": "Harmony-original-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/BepInEx/HarmonyX/v2.9.0/LICENSE.Harmony",
+    "sha256": "27e65b8adeedd73c2f76088346efa3756a00e4e88cca5ace0c196ce1733ef570"
+  },
+  {
+    "file": "bep.harmony-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/BepInEx/BepInEx.Harmony/d4cdcb4cdeac14a0b77012165f5f5a9f5032a9fa/LICENSE",
+    "sha256": "feb87a2e0c305de3464cc44077da5393c52d8ca6362d37427157d04ec6f4510d"
+  },
+  {
+    "file": "openssl-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/openssl/openssl/openssl-4.0.3/LICENSE.txt",
+    "sha256": "7d5450cb2d142651b8afa315b5f238efc805dad827d91ba367d8516bc9d49e7a"
+  },
+  {
+    "file": "libsrtp-LICENSE.txt",
+    "url": "https://raw.githubusercontent.com/cisco/libsrtp/main/LICENSE",
+    "sha256": "8e19d42a1eec9561f3f347253ddf2e385c55f392f025bb0fd41b88dbf38db5ae"
+  }
+]

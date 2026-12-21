@@ -1,0 +1,3 @@
+VERSION = '1.3.9'
+DEVELOPER = 'ZiQi_Star'
+ADMIN_BUILD = False
