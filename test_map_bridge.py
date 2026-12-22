@@ -351,6 +351,96 @@ class MapBridgeTests(unittest.TestCase):
     def native_upload(self):
         return self.request("POST", "/upload", b"fixture", headers={"Content-Type": "application/octet-stream"})
 
+    @staticmethod
+    def random_record():
+        return {"game_id": "ce2", "map_id": "fixture", "version": "0.1.0", "latest_version": "0.1.0",
+                "kind": "random_template", "format_version": "ce2.random.template.1",
+                "sha256": SHA, "size": len(DATA), "requirements": [], "name": "Template"}
+
+    def test_random_status_and_exact_route_allowlist(self):
+        prefix = "/random-templates"
+        self.upstream.success_override = {"maps": [], "total": 0, "offset": 0, "limit": 1}
+        status, _, raw = self.result("GET", prefix + "/status")
+        self.assertEqual((status, json.loads(raw)), (200, {"game_id": "ce2", "kind": "random_template",
+            "format_version": "ce2.random.template.1", "available": True}))
+        self.assertEqual(self.upstream.calls[-1][:3], ("GET", REMOTE_PREFIX + prefix + "?limit=1", None))
+        self.upstream.error = (404, {"error": "map_not_found"})
+        self.assertEqual(json.loads(self.result("GET", prefix + "/status")[2])["reason"],
+                         "random_templates_unavailable")
+        self.upstream.error = None
+        before = len(self.upstream.calls)
+        for method, suffix in (("GET", prefix + "/admin/works/fixture"),
+                               ("POST", prefix + "/account/open"),
+                               ("GET", prefix + "/status?limit=1"),
+                               ("GET", prefix + "//works/fixture"),
+                               ("GET", prefix + "/works/a%2Fb"),
+                               ("GET", prefix + "/works/../versions"),
+                               ("GET", prefix + "/random-templates")):
+            payload = {} if method == "POST" else None
+            self.assertGreaterEqual(self.result(method, suffix, payload)[0], 400)
+        self.assertEqual(len(self.upstream.calls), before)
+
+    def test_random_results_require_correct_type_game_and_identity(self):
+        prefix = "/random-templates"
+        record = self.random_record()
+        for suffix in (prefix + "/works/fixture", prefix + "/version/" + SHA,
+                       prefix + "/author/works/fixture"):
+            self.upstream.success_override = record
+            status, _, raw = self.result("GET", suffix)
+            self.assertEqual((status, json.loads(raw)), (200, record))
+        self.assertEqual(self.upstream.calls[-1][2], "Bearer " + "a" * 64)
+        self.upstream.success_override = {"maps": [record], "total": 1, "offset": 0, "limit": 40}
+        self.assertEqual(self.result("GET", prefix)[0], 200)
+        self.assertEqual(self.result("GET", "")[0], 502)
+        for bad in ({**record, "kind": "fixed"}, {**record, "format_version": "ce2.fixed.1"},
+                    {**record, "game_id": "rivals"}, {**record, "map_id": "other"},
+                    {**record, "sha256": "0" * 64}, {key: item for key, item in record.items() if key != "kind"}):
+            self.upstream.success_override = bad
+            route = prefix + ("/version/" + SHA if bad.get("sha256") != SHA else "/works/fixture")
+            self.assertEqual(self.result("GET", route)[0], 502)
+        subscription = {"game_id": "ce2", "map_id": "fixture", "revision": 1, "subscribed": True,
+                        "auto_update": False, "version": "0.1.0", "sha256": SHA}
+        self.upstream.success_override = subscription
+        requested = {"map_id": "fixture", "expected_revision": 0, "subscribed": True,
+                     "auto_update": False, "version": "0.1.0", "sha256": SHA}
+        status, _, raw = self.result("POST", prefix + "/subscriptions", requested)
+        self.assertEqual((status, json.loads(raw)), (200, subscription))
+        self.upstream.error = (409, {"error": "revision_conflict", "current": subscription})
+        self.assertEqual(json.loads(self.result("POST", prefix + "/subscriptions", requested)[2])["current"],
+                         subscription)
+
+    def test_random_native_upload_projection_and_fixed_boundary(self):
+        prefix = "/random-templates"
+        record = self.random_record()
+        report = {"scope": "unknown_runtime_catalog", "runtime_validation_required": True,
+                  "checked_document": "embedded_fixed_base", "requirements": []}
+        self.upstream.success_override = {**record, "native_check": report}
+
+        def upload(suffix=prefix + "/upload"):
+            return self.request("POST", suffix, DATA, headers={"Content-Type": "application/octet-stream",
+                                                              "X-CE2-Map-SHA256": SHA})
+
+        status, _, raw = upload()
+        self.assertEqual((status, json.loads(raw)["native_check"]), (201, report))
+        self.assertEqual(upload("/upload")[0], 502)
+        self.upstream.success_override = {**record, "native_check": {key: item for key, item in report.items()
+                                                                    if key != "checked_document"}}
+        self.assertEqual(upload()[0], 502)
+        self.upstream.success_override = record
+        self.assertEqual(upload()[0], 502)
+        self.upstream.error = (202, {**record, "native_check": report})
+        self.assertEqual(upload()[0], 502)
+        error = {"error": "invalid_map_native", "field": "base.objects[0].type_id", "reason": "native_id_key_mismatch"}
+        self.upstream.error = (400, error)
+        self.assertEqual(json.loads(upload()[2]), error)
+        self.assertEqual(upload("/upload")[0], 502)
+        self.upstream.error = (400, {**error, "field": "objects[0].type_id"})
+        self.assertEqual(upload()[0], 502)
+        self.upstream.error = None
+        self.upstream.success_override = None
+        self.assertEqual(self.result("GET", prefix + "/package/" + SHA)[2], DATA)
+        self.assertEqual(self.result("HEAD", prefix + "/package/" + SHA)[1]["Content-Length"], str(len(DATA)))
+
     def test_native_receipt_upload_only_matches_fixed_service(self):
         base = {"game_id": "ce2", "map_id": "fixture", "sha256": SHA, "requirements": [],
                 "version": "0.1.0", "owner_account_id": "synthetic-private"}

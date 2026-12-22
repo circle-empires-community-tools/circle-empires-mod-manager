@@ -1,5 +1,5 @@
 """Per-run, loopback-only CE2 map service. No official credentials cross this boundary."""
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from contextlib import contextmanager
 from datetime import datetime
 import hashlib
@@ -22,6 +22,9 @@ from map_native_report import NATIVE_ERROR, project_native_check, project_native
 
 LOCAL_PREFIX = "/maps/v1"
 REMOTE_PREFIX = "/ce2/v1/games/ce2/maps"
+RANDOM_NAMESPACE = "/random-templates"
+RANDOM_KIND = "random_template"
+RANDOM_FORMAT = "ce2.random.template.1"
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 MAP_ID = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}\Z")
 VERSION = re.compile(r"(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\Z")
@@ -122,6 +125,11 @@ class Route:
     access: str = "public"
     query: tuple = ()
     body: str = ""
+    random_template: bool = False
+
+    @property
+    def remote_suffix(self):
+        return RANDOM_NAMESPACE + self.suffix if self.random_template else self.suffix
 
 
 def route_for(method, target):
@@ -136,12 +144,15 @@ def route_for(method, target):
     if path != LOCAL_PREFIX and not path.startswith(LOCAL_PREFIX + "/"):
         raise MapError(404, "map_route_not_found")
     suffix = path[len(LOCAL_PREFIX):]
+    random_template = suffix == RANDOM_NAMESPACE or suffix.startswith(RANDOM_NAMESPACE + "/")
+    if random_template:
+        suffix = suffix[len(RANDOM_NAMESPACE):]
     parts = suffix.split("/")[1:]
     if suffix == "" and method == "GET":
         result = Route(suffix, query=("q", "offset", "limit"))
     elif suffix == "/status" and method == "GET":
-        result = Route(suffix, kind="status")
-    elif suffix == "/account/open" and method == "POST":
+        result = Route(suffix, kind="random_status" if random_template else "status")
+    elif suffix == "/account/open" and method == "POST" and not random_template:
         result = Route(suffix, kind="open", body="open")
     elif suffix == "/subscriptions" and method in ("GET", "POST"):
         result = Route(suffix, access="account", body="subscription" if method == "POST" else "")
@@ -184,7 +195,7 @@ def route_for(method, target):
                 raise ValueError("invalid page")
     except (ValueError, UnicodeError):
         raise MapError(400, "invalid_map_query") from None
-    return result, urlencode(query)
+    return replace(result, random_template=random_template), urlencode(query)
 
 
 def validate_body(kind, raw):
@@ -225,7 +236,7 @@ def _strip_private(value):
     return value
 
 
-def _project(value):
+def _project(value, *, random_template=False):
     if not isinstance(value, dict):
         raise MapError(502, "map_response_invalid")
     result = {}
@@ -253,7 +264,7 @@ def _project(value):
         if key in value:
             if not isinstance(value[key], list):
                 raise MapError(502, "map_response_invalid")
-            result[key] = [_project(item) for item in value[key]]
+            result[key] = [_project(item, random_template=random_template) for item in value[key]]
     for key in ("total", "offset", "limit"):
         if key in value:
             if type(value[key]) is not int or not 0 <= value[key] < 2**63:
@@ -261,7 +272,69 @@ def _project(value):
             result[key] = value[key]
     if "game_id" in result and result["game_id"] != "ce2":
         raise MapError(502, "map_response_invalid")
+    if random_template:
+        if ("kind" in result or "format_version" in result) and (
+            result.get("kind") != RANDOM_KIND or result.get("format_version") != RANDOM_FORMAT
+        ):
+            raise MapError(502, "map_response_invalid")
+    elif result.get("kind") == RANDOM_KIND or result.get("format_version") == RANDOM_FORMAT:
+        raise MapError(502, "map_response_invalid")
     return result
+
+
+def _check_random_result(route, value, *, conflict=False, requested=None):
+    """Require random-template identity and the declared CE2 response shape."""
+    suffix = route.suffix
+    parts = suffix.split("/")[1:]
+    expected_id = parts[parts.index("works") + 1] if "works" in parts else None
+    if route.body == "subscription" and requested is not None:
+        expected_id = requested["map_id"]
+
+    def identity(row):
+        if (row.get("game_id") != "ce2" or not _map_id(row.get("map_id"))
+                or (expected_id is not None and row["map_id"] != expected_id)):
+            raise MapError(502, "map_response_invalid")
+
+    def record(row):
+        identity(row)
+        if (row.get("kind") != RANDOM_KIND or row.get("format_version") != RANDOM_FORMAT
+                or not _matches(VERSION, row.get("version")) or not _matches(VERSION, row.get("latest_version"))
+                or not _matches(SHA, row.get("sha256")) or type(row.get("size")) is not int
+                or not 0 < row["size"] <= TRANSFER_LIMIT or not isinstance(row.get("requirements"), list)
+                or (suffix.startswith("/version/") and row["sha256"] != parts[-1])):
+            raise MapError(502, "map_response_invalid")
+
+    def subscription(row):
+        identity(row)
+        version, digest = row.get("version"), row.get("sha256")
+        if (type(row.get("subscribed")) is not bool or type(row.get("auto_update")) is not bool
+                or not _revision(row.get("revision")) or (version is None) != (digest is None)
+                or (version is not None and not (_matches(VERSION, version) and _matches(SHA, digest)))):
+            raise MapError(502, "map_response_invalid")
+
+    if suffix == "/subscriptions":
+        if route.body == "subscription" or conflict:
+            subscription(value)
+        else:
+            rows = value.get("subscriptions")
+            if not isinstance(rows, list):
+                raise MapError(502, "map_response_invalid")
+            for row in rows:
+                subscription(row)
+    elif route.body == "report":
+        identity(value)
+        if type(value.get("created")) is not bool or value.get("reason") not in ("technical", "abuse", "other"):
+            raise MapError(502, "map_response_invalid")
+    elif suffix == "" or suffix.endswith("/versions"):
+        field = "maps" if suffix == "" else "versions"
+        rows = value.get(field)
+        if (not isinstance(rows, list) or not all(type(value.get(key)) is int for key in ("total", "offset", "limit"))
+                or not 1 <= value["limit"] <= 100 or len(rows) > value["limit"] or value["total"] < len(rows)):
+            raise MapError(502, "map_response_invalid")
+        for row in rows:
+            record(row)
+    else:
+        record(value)
 
 
 @dataclass(frozen=True)
@@ -551,6 +624,31 @@ class MapBridge:
         if binding is not None:
             self._identity(binding)
 
+    def random_status(self, active):
+        result = {"game_id": "ce2", "kind": RANDOM_KIND, "format_version": RANDOM_FORMAT,
+                  "available": False, "reason": "map_service_unavailable"}
+        if not self.service.base:
+            return result
+        request = Request(self.service.base + REMOTE_PREFIX + RANDOM_NAMESPACE + "?limit=1",
+                          headers={"Accept": "application/json", "Cache-Control": "no-store"}, method="GET")
+        try:
+            self.assert_active(None, active.deadline)
+            with self.service.opener.open(request, timeout=15) as response:
+                active.attach(response)
+                value = _project(self._response_json(response), random_template=True)
+                _check_random_result(Route("", random_template=True), value)
+                self.assert_active(None, active.deadline)
+                if response.status == 200:
+                    result["available"] = True
+                    result.pop("reason")
+        except HTTPError as error:
+            with error:
+                if error.code == 404:
+                    result["reason"] = "random_templates_unavailable"
+        except (OSError, MapError):
+            pass
+        return result
+
     def upstream(self, handler, route, query, active, data, headers):
         if not self.service.base:
             raise MapError(503, "map_service_unavailable")
@@ -561,13 +659,14 @@ class MapBridge:
                 raise MapError(401, "invalid_session")
             self.assert_active(binding, active.deadline)
 
+        requested = _json(data) if route.body == "subscription" else None
         if route.body == "upload":
             data = _FixedBody(handler.rfile, int(headers["Content-Length"]), check)
         if binding:
             headers.update(binding.headers)
         headers["Accept"] = "application/octet-stream" if route.kind == "package" else "application/json"
         headers["Cache-Control"] = "no-store"
-        url = self.service.base + REMOTE_PREFIX + route.suffix
+        url = self.service.base + REMOTE_PREFIX + route.remote_suffix
         if query:
             url += "?" + query
         request = Request(url, data=data, headers=headers, method=handler.command)
@@ -580,10 +679,19 @@ class MapBridge:
                     self._package(handler, route, response, check)
                 else:
                     raw = self._response_json(response)
-                    value = _project(raw)
-                    if route.body == "upload" and response.status in (200, 201) and "native_check" in raw:
+                    value = _project(raw, random_template=route.random_template)
+                    if route.random_template:
+                        _check_random_result(route, value, requested=requested)
+                        if route.body == "upload":
+                            if response.status not in (200, 201) or (
+                                "X-CE2-Map-SHA256" in headers and value["sha256"] != headers["X-CE2-Map-SHA256"]
+                            ):
+                                raise MapError(502, "map_response_invalid")
+                    if (route.body == "upload" and response.status in (200, 201)
+                            and ("native_check" in raw or route.random_template)):
                         try:
-                            value["native_check"] = project_native_check(raw["native_check"], raw.get("requirements"))
+                            value["native_check"] = project_native_check(raw.get("native_check"), raw.get("requirements"),
+                                                                        random_template=route.random_template)
                         except ValueError:
                             raise MapError(502, "map_response_invalid") from None
                     check()
@@ -614,13 +722,19 @@ class MapBridge:
                     check()
                 if native_error:
                     try:
-                        payload = project_native_error(value)
+                        payload = project_native_error(value, random_template=route.random_template)
                     except ValueError:
                         raise MapError(502, "map_response_invalid") from None
                 else:
                     payload = {"error": code}
                 if code == "revision_conflict" and "current" in value:
-                    payload["current"] = _project(value["current"]) if value["current"] is not None else None
+                    current = (_project(value["current"], random_template=route.random_template)
+                               if value["current"] is not None else None)
+                    if route.random_template and current is not None:
+                        if route.body not in ("subscription", "metadata"):
+                            raise MapError(502, "map_response_invalid")
+                        _check_random_result(route, current, conflict=True, requested=requested)
+                    payload["current"] = current
                 self._check_projection(payload, binding)
                 handler.send_json(error.code, payload)
         except OSError:
@@ -769,6 +883,8 @@ class _Handler(BaseHTTPRequestHandler):
                     headers["Content-Type"] = "application/json"
                 if route.kind == "status":
                     self.send_json(200, bridge.status())
+                elif route.kind == "random_status":
+                    self.send_json(200, bridge.random_status(active))
                 elif route.kind == "open":
                     bridge.open_account()
                     self.send_json(202, {"opened": True})

@@ -10,6 +10,22 @@ Map work and version records retain the service's UTC ISO 8601 `created_at`, `up
 
 When the service uses its fixed native catalog, the private upload receipt may also contain `native_check`. This reports the matching static catalog SHA (when available), outstanding native validation, bounded category counts and the public catalog status of the map's declared requirements. A native conflict on upload returns its fixed `invalid_map_native` reason and indexed document field. These diagnostics belong only to the upload response.
 
+## Random template namespace
+
+The random-template API uses `/maps/v1/random-templates` and the same explicitly allowed work, history, exact version, package, subscription, report, author and upload suffixes. The proxy maps these requests to `/ce2/v1/games/ce2/maps/random-templates` at its configured HTTPS origin. The original `/maps/v1` namespace retains its fixed-map behavior. Public reads remain anonymous and both namespaces share the account binding and account controls at `/maps/v1/status` and `/maps/v1/account/open`.
+
+The local availability query `GET /maps/v1/random-templates/status` checks the anonymous remote directory with a one-record page. Its successful local response has the form:
+
+```json
+{"game_id":"ce2","kind":"random_template","format_version":"ce2.random.template.1","available":true}
+```
+
+When the random directory is absent, availability is false with `reason:"random_templates_unavailable"`. A missing service configuration or service failure returns false with `reason:"map_service_unavailable"`. Availability confirms only that the directory is accessible.
+
+Random work and version projections must carry CE2, the exact random kind and format, and the outer template ID, version and SHA. Existing fixed identities remain in their own namespace; a matching textual ID and version does not identify content in the other namespace. The game independently verifies the downloaded original bytes and template format. The per-kind upload budget is enforced by the configured server, and both kinds retain the established proxy transport bound.
+
+A successful random upload requires `native_check.checked_document:"embedded_fixed_base"`, with the same bounded report fields and `runtime_validation_required:true`. Native upload conflicts use the original known error fields with a single `base.` prefix, such as `base.objects[0].type_id`. The fixed-upload contract retains its unprefixed error fields and original report.
+
 ## Anonymous HTTPS fallback
 
 In a managed CE2 run with the Maps Mod enabled, the manager supplies `--ce2-map-public-trust <run>/map-public-trust.json` when its own configured service has a valid HTTPS origin. The descriptor contains only schema 1, game ID `ce2`, the HTTPS origin and the Base64 DER anchors loaded from the product's explicit public CA file, or an empty array for system trust. It is independent of `map-bridge.json`. Closing the account proxy or the manager during a running game keeps this public descriptor available. Normal game exit and a failed launch transaction remove it. A Steam wait timeout or cancellation preserves the descriptor and launch alias for a delayed start; abandoned older descriptors are reaped later after confirmed process checks. Games without the selected Maps Mod use their existing launch behavior. Without a configured HTTPS service, the anonymous fallback is unavailable.

@@ -38,12 +38,17 @@ def _stable(value, limit):
             and not value.endswith(".") and ".." not in value)
 
 
-def project_native_error(value):
+def project_native_error(value, *, random_template=False):
     reason, field = value.get("reason"), value.get("field")
+    if not isinstance(field, str):
+        raise ValueError("Invalid native map error")
+    if random_template and not field.startswith("base."):
+        raise ValueError("Invalid embedded fixed map field")
+    document_field = field[len("base."):] if random_template else field
     if (set(value) != {"error", "field", "reason"} or value.get("error") != NATIVE_ERROR
             or not isinstance(reason, str) or reason not in FIELD_PATTERNS
-            or not isinstance(field, str) or len(field) > 128
-            or not any(re.fullmatch(pattern, field) for pattern in FIELD_PATTERNS[reason])):
+            or len(field) > 128
+            or not any(re.fullmatch(pattern, document_field) for pattern in FIELD_PATTERNS[reason])):
         raise ValueError("Invalid native map error")
     index = re.search(r"\[([0-9]+)\]", field)
     if index and int(index.group(1)) > MAX_COUNT:
@@ -51,12 +56,17 @@ def project_native_error(value):
     return {"error": NATIVE_ERROR, "field": field, "reason": reason}
 
 
-def project_native_check(value, record_requirements):
+def project_native_check(value, record_requirements, *, random_template=False):
     if not isinstance(value, dict) or value.get("runtime_validation_required") is not True:
         raise ValueError("Invalid native map report")
     scope = value.get("scope")
     keys = {"scope", "runtime_validation_required", "requirements"}
     projected = {"scope": scope, "runtime_validation_required": True}
+    if random_template:
+        keys.add("checked_document")
+        if value.get("checked_document") != "embedded_fixed_base":
+            raise ValueError("Invalid random template native validation scope")
+        projected["checked_document"] = "embedded_fixed_base"
     if scope == "matching_static_catalog":
         keys.update(("catalog_sha256", "unverified"))
         digest, counters = value.get("catalog_sha256"), value.get("unverified")
