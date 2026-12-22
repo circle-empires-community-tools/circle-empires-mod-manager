@@ -39,6 +39,7 @@ def verify_profiles(root):
              "第二组": {ALPHA: one}}, "mod_order": [ALPHA + "|" + one]})
     store = Store(folder)
     assert not store.packages
+    assert store.state["selected"] == "默认"
     assert store.current_members == {ALPHA: one}
     for item in (path, package(root, ALPHA, two),
                  package(root, BETA, one, ["Example-alpha-1.0.0"]),
@@ -86,31 +87,33 @@ def verify_profiles(root):
     assert (root / "run/BepInEx/plugins/000-example.test.extra/example.dll").is_file()
 
     retained = Store(root / "retain")
+    retained_profile = retained.state["selected"]
     retained.install(path)
-    retained.add("默认", [(ALPHA, one)])
+    retained.add(retained_profile, [(ALPHA, one)])
     retained.install(package(root, ALPHA, two))
     old_path = retained.packages[ALPHA, one][1]
     original = old_path.read_bytes()
-    retained.change_members("默认", retained.current_members, {ALPHA: one})
+    retained.change_members(retained_profile, retained.current_members, {ALPHA: one})
     retained.remove(ALPHA, one)
     assert not retained.selected and not retained.current_members
     assert retained.packages[ALPHA, one][1].read_bytes() == original
     assert Store(root / "retain").packages[ALPHA, one][1].read_bytes() == original
     assert retained.latest()[ALPHA]["version"] == two
-    retained.add("默认", [(ALPHA, two)])
-    retained.change_members("默认", retained.current_members, {ALPHA: two})
-    retained.add("默认", [(ALPHA, one)])
+    retained.add(retained_profile, [(ALPHA, two)])
+    retained.change_members(retained_profile, retained.current_members, {ALPHA: two})
+    retained.add(retained_profile, [(ALPHA, one)])
     assert retained.selected == {ALPHA: two}
-    retained.add("默认", [(ALPHA, one)], allow_older=True)
+    retained.add(retained_profile, [(ALPHA, one)], allow_older=True)
     assert retained.selected == {ALPHA: one}
     assert retained.current_members == {ALPHA: one}
     assert (ALPHA, two) in retained.packages
 
     pruning = Store(root / "prune")
+    pruning_profile = pruning.state["selected"]
     pruning.install(path)
-    pruning.add("默认", [(ALPHA, one)])
+    pruning.add(pruning_profile, [(ALPHA, one)])
     pruning.install(package(root, ALPHA, two))
-    pruning.add("默认", [(ALPHA, two)])
+    pruning.add(pruning_profile, [(ALPHA, two)])
     assert (ALPHA, one) not in pruning.packages
 
 
