@@ -628,7 +628,8 @@ class Service:
         self.base = base.rstrip("/")
         self.game_id = validate_game_id(game_id)
         certificate = RESOURCE / "server-cert.pem"
-        self.ssl = ssl.create_default_context(cafile=str(certificate) if certificate.is_file() else None)
+        self.explicit_ca = certificate.is_file()
+        self.ssl = ssl.create_default_context(cafile=str(certificate) if self.explicit_ca else None)
         self.opener = build_opener(NoRedirect(), HTTPSHandler(context=self.ssl))
 
     def game_route(self, route):
@@ -1040,11 +1041,13 @@ def stage(store: Store, chosen, session: Path, *, game_hash=None):
     return mods
 
 
-def launch_game(steam, game, session, *, managed, endpoint=None):
+def launch_game(steam, game, session, *, managed, endpoint=None, map_public_trust=False):
     if game_pids():
         raise RuntimeError(tr('游戏已在运行'))
     if endpoint and ACTIVE_GAME != "ce2":
         raise ValueError(tr("Rivals 仅使用原生联机"))
+    if map_public_trust and (not managed or ACTIVE_GAME != "ce2"):
+        raise ValueError("Public map trust requires a managed CE2 launch")
     args = [str(steam), "-applaunch", APP_ID]
     loader_directory = session
     if managed:
@@ -1057,6 +1060,17 @@ def launch_game(steam, game, session, *, managed, endpoint=None):
                  str(loader_directory / "BepInEx/core/BepInEx.Preloader.dll")]
         if ACTIVE_GAME == "ce2":
             args += ["--ce2-run", str(loader_directory), "--ce2-launch-mode", "managed"]
+        if map_public_trust:
+            from map_public_trust import TRUST_ARGUMENT, argument_path
+            try:
+                trust_path = argument_path(session, loader_directory)
+            except (OSError, ValueError):
+                try:
+                    cleanup_alias(loader_directory, session)
+                except OSError:
+                    pass
+                raise
+            args += [TRUST_ARGUMENT, str(trust_path)]
         if endpoint:
             put_json(session / "agent.json", endpoint)
             args += ["--ce2-session", str(loader_directory / "agent.json")]

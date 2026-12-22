@@ -17,6 +17,7 @@ from urllib.request import Request
 from account_client import AccountError
 from core import put_json
 from map_requirements import MAP_MOD
+from map_native_report import NATIVE_ERROR, project_native_check, project_native_error
 
 
 LOCAL_PREFIX = "/maps/v1"
@@ -47,7 +48,7 @@ TRANSFER_LIMIT = 2**31 - 1  # Transport bound, not a service storage or upload q
 TRANSFER_SECONDS = 900
 PRIVATE_FIELDS = {"account", "account_id", "owner_account_id", "actor_account_id", "actor_name",
                   "reporter_account_id", "session_token", "authorization", "bearer", "token",
-                  "password", "device", "device_proof", "device_key", "private_key", "expires_at"}
+                  "password", "device", "device_proof", "device_key", "private_key", "expires_at", "native_check"}
 RECORD_FIELDS = {"game_id", "map_id", "version", "format_version", "kind", "game_build", "requirements",
                  "sha256", "size", "published_at", "author", "name", "description", "listed",
                  "metadata_revision", "created_at", "updated_at", "latest_version", "revision",
@@ -578,7 +579,13 @@ class MapBridge:
                 if route.kind == "package":
                     self._package(handler, route, response, check)
                 else:
-                    value = _project(self._response_json(response))
+                    raw = self._response_json(response)
+                    value = _project(raw)
+                    if route.body == "upload" and response.status in (200, 201) and "native_check" in raw:
+                        try:
+                            value["native_check"] = project_native_check(raw["native_check"], raw.get("requirements"))
+                        except ValueError:
+                            raise MapError(502, "map_response_invalid") from None
                     check()
                     self._check_projection(value, binding)
                     handler.send_json(response.status, value)
@@ -591,7 +598,8 @@ class MapBridge:
                 except MapError:
                     value = {}
                 code = value.get("error")
-                if not isinstance(code, str) or code not in MAP_ERRORS:
+                native_error = route.body == "upload" and error.code == 400 and code == NATIVE_ERROR
+                if not native_error and (not isinstance(code, str) or code not in MAP_ERRORS):
                     code = "invalid_session" if binding and error.code == 401 else "map_request_failed"
                 if binding:
                     with self._lock:
@@ -604,7 +612,13 @@ class MapBridge:
                     raise MapError(502, "map_response_invalid") from None
                 if binding and not (error.code == 401 or error.code == 403 and code == "password_change_required"):
                     check()
-                payload = {"error": code}
+                if native_error:
+                    try:
+                        payload = project_native_error(value)
+                    except ValueError:
+                        raise MapError(502, "map_response_invalid") from None
+                else:
+                    payload = {"error": code}
                 if code == "revision_conflict" and "current" in value:
                     payload["current"] = _project(value["current"]) if value["current"] is not None else None
                 self._check_projection(payload, binding)

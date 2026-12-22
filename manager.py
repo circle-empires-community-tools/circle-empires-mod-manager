@@ -25,6 +25,7 @@ from app_version import ADMIN_BUILD, DEVELOPER, VERSION
 from account_client import AccountClient
 from manager_accounts import AccountsUI
 from map_bridge import MAP_MOD, MapBridge
+from map_public_trust import MapPublicTrust, reap_stale_public_trust
 from manager_sync import ManagerSync
 from help_center import HelpCatalog, open_help
 import app_update
@@ -108,6 +109,8 @@ class Manager:
         self.agent = None
         self.map_bridge = None
         self.map_requirement_pending = None
+        if not probe and ACTIVE_GAME == "ce2":
+            reap_stale_public_trust(ROOT, game_pids, pending_timeout=STEAM_START_TIMEOUT)
         self.report_busy = False
         self.feedback_error = None
         self.feedback_path_failure = restore_failure(ROOT)
@@ -911,11 +914,16 @@ class Manager:
         put_json(ROOT / "recent-runtime.json", {"session": directory.name, "mods": []})
         endpoint = None
         map_bridge_failed = False
+        public_trust = None
         try:
             if managed:
                 stage(self.store, chosen, directory, game_hash=self.installed_game_hash)
                 bootstrap(game, BOOTSTRAP_ROOT)
             if maps:
+                try:
+                    public_trust = MapPublicTrust.create(self.service, directory)
+                except (OSError, ValueError, RuntimeError):
+                    public_trust = None
                 try:
                     bridge = MapBridge(self.service, self.accounts, directory,
                                        lambda: self.events.put((self.focus_map_account, bridge)))
@@ -946,8 +954,11 @@ class Manager:
                         (self.offer_map_requirements, (agent, directory, request))))
                 self.agent = agent
                 endpoint = agent.start()
-            process = launch_game(steam, game, directory, managed=managed, endpoint=endpoint)
+            process = launch_game(steam, game, directory, managed=managed, endpoint=endpoint,
+                                  map_public_trust=public_trust is not None)
         except Exception as exc:
+            if public_trust:
+                public_trust.discard()
             self.stop_agent()
             self.stop_map_bridge()
             self.journal.record("launch_failed", exception=type(exc).__name__, **path_failure_fields(exc))
@@ -958,11 +969,15 @@ class Manager:
                         "expected": expected, "loaded": {}, "receipt": False, "reported": False, "loader_seen": False,
                         "watch_pid": None, "watching_exit": False, "exit_code": None,
                         "absent_since": None, "waiting_notice": False, "log_offset": 0,
-                        "loader_directory": getattr(process, "ce2_loader_session", directory)}
+                        "loader_directory": getattr(process, "ce2_loader_session", directory),
+                        "map_public_trust": public_trust}
         self.state.set(tr("正在启动游戏并等待运行回执…") if managed else tr("正在启动 Steam 原版…"))
         if map_bridge_failed:
             self.state.set(shop_t("正在启动游戏；地图账号代理不可用。",
                                   "Starting game; map account bridge unavailable."))
+        elif maps and public_trust is None:
+            self.state.set(shop_t("正在启动游戏；地图匿名直连尚未配置。",
+                                  "Starting game; anonymous map fallback is not configured."))
         self.refresh()
 
     def focus_diagnostics(self, _):
@@ -1062,6 +1077,8 @@ class Manager:
             if not session["managed"]:
                 self.state.set(tr("游戏正在运行。"))
         session["absent_since"] = None
+        if session.get("map_public_trust"):
+            session["map_public_trust"].note_game(pids)
         if session["watch_pid"] in pids:
             return
         pid = min(pids)
@@ -1171,6 +1188,8 @@ class Manager:
         self.map_requirement_pending = None
         self.stop_agent()
         self.stop_map_bridge()
+        if not cancelled and session.get("map_public_trust"):
+            session["map_public_trust"].discard()
         if cancelled:
             status = "已结束等待 Steam 启动。"
         elif session["game_started"] is None:
@@ -1863,7 +1882,8 @@ class Manager:
 
     def close(self):
         if self.session or self.agent:
-            activity = self.game_activity(game_pids(), time.monotonic())
+            pids = game_pids()
+            activity = self.game_activity(pids, time.monotonic())
             if activity == "starting":
                 message = tr("Steam 可能稍后打开游戏。仍要结束等待并关闭管理器吗？")
                 if self.agent:
@@ -1879,6 +1899,8 @@ class Manager:
             elif activity == "running" and self.agent:
                 self.state.set(tr("联机服务正在运行。请先退出游戏，再关闭管理器。"))
                 return
+            elif activity == "running" and self.session and self.session.get("map_public_trust"):
+                self.session["map_public_trust"].note_game(pids)
             if activity == "finishing":
                 self.game_exited(self.session, self.session["exit_code"])
         self.save_recent_diagnostics()

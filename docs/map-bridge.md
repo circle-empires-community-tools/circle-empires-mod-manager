@@ -8,6 +8,12 @@ Closing the manager, cancelling launch, launch failure or game-session cleanup s
 
 Map work and version records retain the service's UTC ISO 8601 `created_at`, `updated_at` and `published_at` strings, including the microseconds and `Z` emitted by MapService. The same projection applies to revision conflicts. The previously accepted bounded numeric timestamps remain supported.
 
+When the service uses its fixed native catalog, the private upload receipt may also contain `native_check`. This reports the matching static catalog SHA (when available), outstanding native validation, bounded category counts and the public catalog status of the map's declared requirements. A native conflict on upload returns its fixed `invalid_map_native` reason and indexed document field. These diagnostics belong only to the upload response.
+
+## Anonymous HTTPS fallback
+
+In a managed CE2 run with the Maps Mod enabled, the manager supplies `--ce2-map-public-trust <run>/map-public-trust.json` when its own configured service has a valid HTTPS origin. The descriptor contains only schema 1, game ID `ce2`, the HTTPS origin and the Base64 DER anchors loaded from the product's explicit public CA file, or an empty array for system trust. It is independent of `map-bridge.json`. Closing the account proxy or the manager during a running game keeps this public descriptor available. Normal game exit and observed launch failure remove it; abandoned older runs are cleaned later only after confirmed process checks. Games without the selected Maps Mod use their existing launch behavior. Without a configured HTTPS service, the anonymous fallback is unavailable.
+
 ## Required Mod handoff
 
 An Online Services client can offer the map requirement action even when the Maps Mod is absent. The game UI offers this only for an authenticated current map proposal and after the player chooses **Subscribe required Mods (next launch)**.

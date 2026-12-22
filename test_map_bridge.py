@@ -348,6 +348,106 @@ class MapBridgeTests(unittest.TestCase):
                     status, _, raw = self.result("GET", "/version/" + SHA)
                     self.assertEqual((status, json.loads(raw)), (502, {"error": "map_response_invalid"}))
 
+    def native_upload(self):
+        return self.request("POST", "/upload", b"fixture", headers={"Content-Type": "application/octet-stream"})
+
+    def test_native_receipt_upload_only_matches_fixed_service(self):
+        base = {"game_id": "ce2", "map_id": "fixture", "sha256": SHA, "requirements": [],
+                "version": "0.1.0", "owner_account_id": "synthetic-private"}
+        actual = {"scope": "matching_static_catalog",
+                  "catalog_sha256": "aee3e060387dc662293039041e95b9f9776333924ff1cabf41005f6dafff0f2c",
+                  "runtime_validation_required": True, "unverified": {"preset_keys": 252}, "requirements": []}
+        self.upstream.success_override = {**base, "native_check": actual}
+        status, _, raw = self.native_upload()
+        self.assertEqual(status, 201)
+        self.assertEqual(json.loads(raw)["native_check"], actual)
+        self.assertNotIn("owner_account_id", json.loads(raw))
+        self.upstream.error = (200, self.upstream.success_override)
+        status, _, raw = self.native_upload()
+        self.assertEqual((status, json.loads(raw)["native_check"]), (200, actual))
+        self.upstream.error = None
+        self.upstream.success_override = {"maps": [{**base, "requirements": [{"native_check": actual}],
+                                                  "native_check": actual}], "native_check": actual}
+        self.assertNotIn("native_check", self.result("GET", "")[2].decode())
+        requirements = [{"mod_id": "fixture.native.provider", "version_range": ">=1.0.0 <2.0.0",
+                         "capability": "fixture.a", "capability_version": 1},
+                        {"mod_id": "fixture.native.provider", "version_range": ">=2.0.0",
+                         "capability": "fixture.b", "capability_version": 2},
+                        {"mod_id": "fixture.other.provider", "version_range": "*",
+                         "capability": "fixture.c", "capability_version": 1}]
+        statuses = ("published_version_capability_unverified", "no_matching_published_version",
+                    "not_available_in_catalog")
+        unknown = {"scope": "unknown_runtime_catalog", "runtime_validation_required": True,
+                   "requirements": [{**entry, "status": state} for entry, state in zip(requirements, statuses)]}
+        self.upstream.success_override = {**base, "requirements": requirements, "native_check": unknown}
+        self.assertEqual(json.loads(self.native_upload()[2])["native_check"], unknown)
+        self.upstream.success_override = base
+        self.assertNotIn("native_check", json.loads(self.native_upload()[2]))
+
+    def test_native_error_specific_field_and_reason_allowlist(self):
+        examples = [
+            ("objects[0].owner", "native_forced_faction_mismatch"),
+            ("geometry.area_id", "unknown_native_id"),
+            ("geometry.holders[1].biome_id", "native_id_key_mismatch"),
+            ("geometry.circle_size_id", "native_circle_size_mismatch"),
+            ("geometry.holders[0].biome_id", "monster_hunt_biome_conflicts_with_full_conquest"),
+            ("objects[1].kind", "native_kind_mismatch"),
+            ("scenario.starting_resources.base_amounts[7].resource_id", "native_resource_sentinel"),
+        ]
+        for field, reason in examples:
+            value = {"error": "invalid_map_native", "field": field, "reason": reason}
+            self.upstream.error = (400, value)
+            status, _, raw = self.native_upload()
+            self.assertEqual((status, json.loads(raw)), (400, value))
+        self.assertEqual(json.loads(self.result("GET", "/subscriptions")[2]), {"error": "map_request_failed"})
+        for field, reason in (("objects[0].owner", "unrecognized_reason"),
+                              ("objects[1].owner", "native_kind_mismatch"),
+                              ("objects[2147483648].owner", "native_forced_faction_mismatch"),
+                              ("objects[00].owner", "native_forced_faction_mismatch"),
+                              ("C:\\Users\\fixture", "native_forced_faction_mismatch"),
+                              ({"session_token": "synthetic-secret"}, "native_forced_faction_mismatch")):
+            self.upstream.error = (400, {"error": "invalid_map_native", "field": field, "reason": reason})
+            status, _, raw = self.native_upload()
+            self.assertEqual((status, json.loads(raw)), (502, {"error": "map_response_invalid"}))
+
+    def test_native_receipt_rejects_unbounded_or_private_fields(self):
+        requirement = {"mod_id": "fixture.native.provider", "version_range": "*", "capability": "fixture.a",
+                       "capability_version": 1}
+        entry = {**requirement, "status": "not_available_in_catalog"}
+        check = {"scope": "matching_static_catalog", "catalog_sha256": "a" * 64,
+                 "runtime_validation_required": True, "unverified": {"preset_keys": 252}, "requirements": [entry]}
+        malformed = [
+            {**check, "runtime_validation_required": False},
+            {**check, "runtime_validation_required": 1},
+            {**check, "scope": "unknown_runtime_catalog"},
+            {**check, "catalog_sha256": "unknown"},
+            {**check, "unverified": {"preset_keys": True}},
+            {**check, "unverified": {"preset_keys": 2**31}},
+            {**check, "unverified": {"session_token": 1}},
+            {**check, "session_token": "synthetic-secret"},
+            {**check, "requirements": [{**entry, "status": "unrecognized"}]},
+            {**check, "requirements": [{**entry, "capability_version": True}]},
+            {**check, "requirements": [{**entry, "version_range": "https://fixture.invalid"}]},
+            {**check, "requirements": [{**entry, "account_id": "synthetic-private"}]},
+            {**check, "requirements": [entry, entry]},
+            {**check, "requirements": [entry] * 129},
+            {**check, "requirements": [{"mod_id": "different.provider", "version_range": "*",
+                                       "capability": "fixture.a", "capability_version": 1,
+                                       "status": "not_available_in_catalog"}]},
+        ]
+        for report in malformed:
+            self.upstream.success_override = {"game_id": "ce2", "requirements": [requirement], "native_check": report}
+            status, _, raw = self.native_upload()
+            self.assertEqual((status, json.loads(raw)), (502, {"error": "map_response_invalid"}))
+        large = []
+        for index in range(128):
+            large.append({**requirement, "mod_id": f"fixture.{index:03d}." + "x" * 80,
+                          "capability": "a" * 60})
+        self.upstream.success_override = {"game_id": "ce2", "requirements": large,
+                                          "native_check": {**check, "requirements": [
+                                              {**item, "status": "not_available_in_catalog"} for item in large]}}
+        self.assertEqual(self.native_upload()[0], 502)
+
     def test_package_and_upload(self):
         status, headers, raw = self.result("HEAD", "/package/" + SHA)
         self.assertEqual((status, int(headers["Content-Length"]), raw), (200, len(DATA), b""))
