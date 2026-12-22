@@ -1,0 +1,268 @@
+"""Exercise the manager's real HTTP loopback and exact account authorization."""
+from hashlib import sha256
+from http.client import HTTPConnection, IncompleteRead
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from datetime import datetime, timezone, timedelta
+from ipaddress import ip_address
+import json
+from pathlib import Path
+import ssl
+import threading
+import time
+import unittest
+
+from account_client import AccountClient, AccountError, _account
+from core import Service, NoRedirect, read_json
+from urllib.request import HTTPSHandler, build_opener
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.x509.oid import NameOID
+from dev_paths import temporary_directory
+from map_bridge import LOCAL_PREFIX, REMOTE_PREFIX, MapBridge
+
+
+DATA = b"fixed-map-fixture" * 10000
+SHA = sha256(DATA).hexdigest()
+ACCOUNT = {"account_id": "test", "name": "test", "role": "developer", "authors": ["Test"]}
+
+
+class Fixture(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"
+
+    def log_message(self, *_):
+        pass
+
+    def reply(self, status, value, *, binary=False):
+        raw = value if binary else json.dumps(value).encode()
+        self.send_response(status)
+        self.send_header("Content-Type", "application/octet-stream" if binary else "application/json")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Set-Cookie", "private=secret")
+        self.send_header("Connection", "close")
+        self.end_headers()
+        if self.command != "HEAD":
+            self.wfile.write(raw)
+
+    def dispatch(self):
+        raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        self.server.calls.append((self.command, self.path, self.headers.get("Authorization"),
+                                  self.headers.get("X-CE2-Map-SHA256"), raw))
+        if self.path == "/ce2/v1/accounts/map-author":
+            if self.command == "POST":
+                self.reply(200, self.server.enrollment)
+            else:
+                self.reply(200, {"map_author": self.server.author, "password_set": self.server.password_set})
+        elif self.server.error is not None:
+            status, value = self.server.error
+            if self.server.wait:
+                self.server.entered.set()
+                self.server.wait.wait(5)
+            self.reply(status, value)
+        elif "/package/" in self.path:
+            self.reply(200, self.server.package, binary=True)
+        elif self.path.endswith("/upload"):
+            self.reply(503, {"error": "map_format_unavailable"})
+        elif self.path.endswith("/subscriptions"):
+            self.reply(200, {"subscriptions": [{"game_id": "ce2", "map_id": "fixture", "subscribed": True,
+                                               "owner_account_id": "private"}]})
+        else:
+            self.reply(200, {"game_id": "ce2", "map_id": "fixture", "sha256": SHA,
+                             "actor_name": "private", "owner_account_id": "private", "session_token": "private",
+                             "description": "Map description"})
+
+    do_GET = do_HEAD = do_POST = do_PATCH = dispatch
+
+
+class MapBridgeTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = temporary_directory(prefix="map-bridge-")
+        self.addCleanup(self.temp.cleanup)
+        self.root = Path(self.temp.name)
+        self.upstream = ThreadingHTTPServer(("127.0.0.1", 0), Fixture)
+        self.upstream.daemon_threads = True
+        self.upstream.calls = []
+        self.upstream.author = True
+        self.upstream.password_set = True
+        self.upstream.package = DATA
+        self.upstream.error = self.upstream.wait = None
+        self.upstream.entered = threading.Event()
+        key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+        name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Synthetic map fixture")])
+        now = datetime.now(timezone.utc)
+        cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+                .serial_number(x509.random_serial_number()).not_valid_before(now - timedelta(minutes=1))
+                .not_valid_after(now + timedelta(days=1))
+                .add_extension(x509.SubjectAlternativeName([x509.IPAddress(ip_address("127.0.0.1"))]), critical=False)
+                .sign(key, hashes.SHA256()))
+        certificate, private = self.root / "fixture-cert.pem", self.root / "fixture-key.pem"
+        certificate.write_bytes(cert.public_bytes(serialization.Encoding.PEM))
+        private.write_bytes(key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8,
+                                              serialization.NoEncryption()))
+        tls = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+        tls.load_cert_chain(certificate, private)
+        self.upstream.socket = tls.wrap_socket(self.upstream.socket, server_side=True)
+        self.thread = threading.Thread(target=self.upstream.serve_forever, daemon=True)
+        self.thread.start()
+        self.addCleanup(self.upstream.server_close)
+        self.addCleanup(self.upstream.shutdown)
+        self.service = Service("https://127.0.0.1:" + str(self.upstream.server_port), game_id="ce2")
+        self.service.opener = build_opener(NoRedirect(), HTTPSHandler(context=ssl.create_default_context(cafile=certificate)))
+        self.accounts = AccountClient(self.service, self.root)
+        self.accounts._save_session(self.session())
+        self.opened = threading.Event()
+        self.bridge = MapBridge(self.service, self.accounts, self.root, self.opened.set)
+        self.bridge.start()
+        self.addCleanup(self.bridge.close)
+
+    def session(self, token="a", account=None):
+        return {"account": dict(account or ACCOUNT), "session_token": token * 64, "expires_at": time.time() + 3600}
+
+    def request(self, method, suffix, data=None, *, headers=None, token=None, prefix=LOCAL_PREFIX):
+        conn = HTTPConnection(self.bridge.host, timeout=5)
+        auth = "Bearer " + (self.bridge.token if token is None else token)
+        try:
+            conn.request(method, prefix + suffix, body=data, headers={"Authorization": auth, **(headers or {})})
+            response = conn.getresponse()
+            raw = response.read()
+            return response.status, dict(response.headers), raw
+        finally:
+            conn.close()
+
+    def result(self, method, suffix, data=None):
+        return self.request(method, suffix, json.dumps(data).encode() if data is not None else None,
+                            headers={"Content-Type": "application/json"} if data is not None else None)
+
+    def test_public_and_descriptor(self):
+        self.assertEqual(read_json(self.bridge.descriptor), {"schema": 1, "game_id": "ce2",
+                         "url": "http://" + self.bridge.host, "token": self.bridge.token})
+        status, headers, raw = self.request("GET", "?q=abc&limit=10")
+        self.assertEqual(status, 200)
+        self.assertEqual(self.upstream.calls[-1][:3], ("GET", REMOTE_PREFIX + "?q=abc&limit=10", None))
+        self.assertEqual(set(json.loads(raw)), {"game_id", "map_id", "sha256", "description"})
+        self.assertNotIn("Set-Cookie", headers)
+        self.assertNotIn("a"*64, self.bridge.descriptor.read_text())
+        self.assertEqual(self.result("POST", "/account/open", {})[0], 202)
+        self.assertTrue(self.opened.is_set())
+
+    def test_no_upstream_for_invalid_local_requests(self):
+        for method, path, data in [
+            ("GET", "/author/works/../versions", None),
+            ("GET", "/author/works/a%2fb", None),
+            ("GET", "?limit=1&limit=2", None),
+            ("GET", "/subscriptions?q=a", None),
+            ("GET", "/admin/works/fixture", None),
+            ("GET", "/ce2/v1/accounts/me", None),
+            ("POST", "/account/open", {"account_id": "another"}),
+            ("POST", "/subscriptions", {"map_id": "fixture", "expected_revision": 0,
+                                       "subscribed": True, "account_id": "another"}),
+        ]:
+            with self.subTest(method=method, path=path):
+                self.assertGreaterEqual(self.result(method, path, data)[0], 400)
+        self.assertEqual(self.request("GET", "", token="bad")[0], 403)
+        self.assertEqual(self.request("GET", "", headers={"Origin": "null"})[0], 403)
+        self.assertEqual(self.request("GET", "", headers={"Cookie": "x=1"})[0], 403)
+        self.assertEqual(self.request("GET", "", headers={"Host": "other"})[0], 403)
+        connection = HTTPConnection(self.bridge.host)
+        connection.putrequest("GET", LOCAL_PREFIX)
+        connection.putheader("Authorization", "Bearer " + self.bridge.token)
+        connection.putheader("Authorization", "Bearer " + self.bridge.token)
+        connection.endheaders()
+        self.assertEqual(connection.getresponse().status, 403)
+        connection.close()
+        self.assertEqual(self.upstream.calls, [])
+
+    def test_private_operations_and_identity_rebind(self):
+        status = json.loads(self.result("GET", "/status")[2])
+        self.assertEqual(status, {"game_id": "ce2", "signed_in": True, "map_author": True,
+                                  "password_set": True, "password_change_required": False, "account_name": "test"})
+        result = self.result("GET", "/subscriptions")
+        self.assertEqual(result[0], 200)
+        self.assertNotIn("owner_account_id", result[2].decode())
+        self.assertEqual(self.upstream.calls[-1][2], "Bearer " + "a" * 64)
+        self.assertEqual(self.result("GET", "/author/works/fixture")[0], 200)
+        self.assertEqual(self.result("PATCH", "/author/works/fixture", {"expected_revision": 0, "listed": False})[0], 200)
+        self.accounts._save_session(self.session("b"))
+        call_count = len(self.upstream.calls)
+        self.assertEqual(self.result("GET", "/subscriptions")[0], 401)
+        self.assertFalse(json.loads(self.result("GET", "/status")[2])["signed_in"])
+        self.assertEqual(len(self.upstream.calls), call_count)
+        account, headers = self.accounts.authorization_for(self.service)
+        self.assertTrue(self.bridge.bind(expected_headers=headers, account_id=account["account_id"]))
+        self.assertEqual(self.result("GET", "/subscriptions")[0], 200)
+        self.assertEqual(self.upstream.calls[-1][2], "Bearer " + "b" * 64)
+        self.accounts.forget()
+        self.assertEqual(self.result("GET", "/subscriptions")[0], 401)
+        self.assertEqual(self.result("GET", "")[0], 200)
+        self.assertIsNone(self.upstream.calls[-1][2])
+
+    def test_author_gate_and_enrollment(self):
+        self.upstream.author = self.upstream.password_set = False
+        ordinary = {**ACCOUNT, "role": "ordinary", "authors": []}
+        self.accounts._save_session(self.session("b", ordinary))
+        self.assertTrue(self.bridge.bind())
+        self.assertEqual(self.result("GET", "/subscriptions")[0], 200)
+        self.assertEqual(json.loads(self.result("GET", "/author/works/fixture")[2])["error"], "map_author_required")
+        self.upstream.enrollment = self.session("c", {**ordinary, "map_author": True})
+        _, headers = self.accounts.authorization_for(self.service)
+        result = self.accounts.enroll_map_author("new-password", expected_headers=headers, account_id="test")
+        self.assertTrue(result["map_author"])
+        self.assertEqual(result["account_id"], "test")
+        self.assertEqual(self.result("GET", "/subscriptions")[0], 401)
+        with self.assertRaises(AccountError):
+            self.accounts.enroll_map_author(expected_headers=headers, account_id="test")
+        persisted = AccountClient(self.service, self.root)
+        self.assertTrue(persisted.current_account["map_author"])
+        with self.assertRaises(AccountError):
+            _account({**ordinary, "map_author": "true"})
+
+    def test_stale_server_error_and_password_change(self):
+        self.upstream.error = (403, {"error": "map_not_owned"})
+        self.assertEqual(self.result("GET", "/author/works/fixture")[0], 403)
+        self.assertIsNotNone(self.accounts.account)
+        self.upstream.error = (403, {"error": "password_change_required"})
+        self.upstream.wait = threading.Event()
+        received = []
+        worker = threading.Thread(target=lambda: received.append(self.result("GET", "/subscriptions")))
+        worker.start()
+        self.assertTrue(self.upstream.entered.wait(5))
+        self.accounts._save_session(self.session("b"))
+        self.bridge.bind()
+        self.upstream.wait.set()
+        worker.join(5)
+        self.assertEqual(received[0][0], 401)
+        self.assertFalse(self.accounts.current_account.get("password_change_required"))
+        self.upstream.wait = None
+        self.assertEqual(self.result("GET", "/subscriptions")[0], 403)
+        self.assertTrue(self.accounts.current_account["password_change_required"])
+        self.assertEqual(AccountClient(self.service, self.root).headers_for(self.service), {})
+
+    def test_package_and_upload(self):
+        status, headers, raw = self.result("HEAD", "/package/" + SHA)
+        self.assertEqual((status, int(headers["Content-Length"]), raw), (200, len(DATA), b""))
+        self.assertEqual(self.result("GET", "/package/" + SHA)[2], DATA)
+        self.assertEqual(self.result("GET", "/author/package/" + SHA)[2], DATA)
+        self.assertEqual(self.upstream.calls[-1][2], "Bearer " + "a" * 64)
+        self.upstream.package = b"corrupt"
+        with self.assertRaises(IncompleteRead):
+            self.result("GET", "/package/" + SHA)
+        upload = self.request("POST", "/upload", DATA, headers={
+            "X-CE2-Map-SHA256": SHA, "Content-Type": "application/octet-stream"})
+        self.assertEqual((upload[0], json.loads(upload[2])["error"]), (503, "map_format_unavailable"))
+        self.assertEqual(self.upstream.calls[-1][3:], (SHA, DATA))
+
+    def test_close_and_new_run(self):
+        old = self.bridge.token
+        self.bridge.close()
+        self.assertFalse(self.bridge.descriptor.exists())
+        directory = self.root / "new"
+        directory.mkdir()
+        self.bridge = MapBridge(self.service, self.accounts, directory, self.opened.set)
+        self.bridge.start()
+        self.addCleanup(self.bridge.close)
+        self.assertNotEqual(old, self.bridge.token)
+        self.assertEqual(self.request("GET", "", token=old)[0], 403)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -30,6 +30,7 @@ class AccountsUI:
         self.dialog = None
         self.migration = None
         self.developer_dialog = None
+        self.map_dialog = None
         self.busy = False
 
     def _run(self, work, done=None, *, sync=True):
@@ -61,7 +62,7 @@ class AccountsUI:
         self.app.later(work, succeeded, failed)
 
     def account_changed(self, account):
-        for window in (self.dialog, self.developer_dialog):
+        for window in (self.dialog, self.developer_dialog, self.map_dialog):
             if window and window.winfo_exists():
                 window.destroy()
         if not account or not account.get("password_change_required"):
@@ -79,7 +80,8 @@ class AccountsUI:
         if self.busy:
             return
         account = self.client.current_account
-        if not account or account["role"] == "ordinary" or account.get("auth_method") == "device":
+        if (not account or account.get("auth_method") == "device"
+                or account["role"] == "ordinary" and not account.get("map_author")):
             return
         password = _password(self.app.root, confirm=True, prompt=t(
             "请输入新密码（8–128 个字符）", "Enter your new password (8–128 characters)"))
@@ -308,10 +310,12 @@ class AccountsUI:
             button("退出登录", "Sign out", lambda: self._run(self.client.logout))
             button("仅清除此设备的登录", "Forget sign-in on this device", self.forget)
             button("撤销其它会话", "Revoke other sessions", lambda: self._run(self.client.revoke))
-            if account["role"] != "ordinary" and account.get("auth_method") != "device":
+            if (account["role"] != "ordinary" or account.get("map_author")) and account.get("auth_method") != "device":
                 button("更改密码", "Change password", self.change_password)
-            elif account["role"] == "ordinary":
+            if account["role"] == "ordinary":
                 button("升级为开发者", "Become a developer", self.developer)
+            if self.app.service.game_id == "ce2":
+                button("地图账号与作者授权", "Map account and author access", self.map_account)
             if account["role"] == "admin":
                 button("为账号恢复旧作者署名", "Recover an author's ownership", self.recover_author)
                 if account.get("auth_method") == "device":
@@ -327,6 +331,82 @@ class AccountsUI:
             button("创建开发者账号", "Create a developer account", self.developer)
         if not self.client.migration_state().get("claimed"):
             button("继续旧作者迁移", "Continue legacy author migration", lambda: self.developer(claim=True))
+
+    def map_account(self):
+        if self.busy:
+            return
+        account, headers = self.client.authorization_for(self.app.service)
+        if not account:
+            self.open()
+            return
+        bridge = self.app.map_bridge
+        account_id = account["account_id"]
+
+        def done(status):
+            current, current_headers = self.client.authorization_for(self.app.service, account_id=account_id)
+            if current and current_headers == headers:
+                self._map_dialog(current, headers, status, bridge)
+
+        self._run(lambda: self.client.map_author_status(expected_headers=headers, account_id=account_id),
+                  done, sync=False)
+
+    def _map_dialog(self, account, headers, status, bridge):
+        if self.map_dialog and self.map_dialog.winfo_exists():
+            self.map_dialog.destroy()
+        w = self.map_dialog = tk.Toplevel(self.app.root)
+        w.title(t("地图账号与作者授权", "Map account and author access"))
+        w.configure(bg=BG, padx=18, pady=14)
+        w.minsize(430, 180)
+        label(w, account["name"], size=14, bold=True).pack(anchor="w")
+        label(w, t("已启用地图作者", "Map author enabled") if status["map_author"] else
+              t("普通地图账号，可订阅和举报", "Map account: subscriptions and reports"),
+              color=MUTED, wraplength=420).pack(anchor="w", pady=6)
+        label(w, t("游戏若需要发布、修改或读取私有地图，请将当前有效账号绑定到本次运行。",
+                   "Bind the current account to this game session to access private map operations."),
+              color=MUTED, wraplength=420).pack(anchor="w", pady=4)
+        can_bind = bridge is not None and bridge is self.app.map_bridge
+
+        def bind(identity, authorization):
+            if bridge is not self.app.map_bridge or not bridge.bind(
+                expected_headers=authorization, account_id=identity["account_id"]
+            ):
+                raise AccountError(401, "session_changed")
+            self.app.state.set(t("本局地图账号已绑定。", "Map account bound to this game session."))
+
+        def bind_current():
+            bind(account, headers)
+            w.destroy()
+
+        def enroll():
+            password = None
+            if not status["password_set"] and account["role"] == "ordinary":
+                password = _password(w, confirm=True, prompt=t(
+                    "启用作者身份需要为当前账号设置密码（8–128 个字符）。",
+                    "Set a password (8–128 characters) to enable map author access for this account."))
+                if password is None:
+                    return
+            else:
+                if not messagebox.askyesno(t("地图作者", "Map author"), t(
+                    "为当前账号启用地图作者权限？", "Enable map author access for this account?"), parent=w):
+                    return
+            w.destroy()
+
+            def activated(result):
+                if not result.get("map_author"):
+                    raise AccountError(0, "response_invalid")
+                self.map_account()
+
+            self._run(lambda: self.client.enroll_map_author(password, expected_headers=headers,
+                                                           account_id=account["account_id"]), activated)
+
+        if can_bind:
+            ttk.Button(w, text=t("绑定当前账号至本局", "Bind this account to the game"),
+                       command=self.app.guard(bind_current)).pack(fill="x", pady=3)
+        if not status["map_author"]:
+            ttk.Button(w, text=t("启用地图作者", "Enable map author access"),
+                       command=self.app.guard(enroll)).pack(fill="x", pady=3)
+        ttk.Button(w, text=t("账号管理", "Manage account"),
+                   command=self.app.guard(lambda: (w.destroy(), self.open()))).pack(fill="x", pady=3)
 
     def forget(self):
         if not self.busy:

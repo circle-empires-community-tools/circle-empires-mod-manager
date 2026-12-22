@@ -24,6 +24,7 @@ from PIL import Image, ImageTk
 from app_version import ADMIN_BUILD, DEVELOPER, VERSION
 from account_client import AccountClient
 from manager_accounts import AccountsUI
+from map_bridge import MAP_MOD, MapBridge
 from manager_sync import ManagerSync
 from help_center import HelpCatalog, open_help
 import app_update
@@ -105,6 +106,7 @@ class Manager:
         self.session = None
         self.journal = None
         self.agent = None
+        self.map_bridge = None
         self.report_busy = False
         self.feedback_error = None
         self.feedback_path_failure = restore_failure(ROOT)
@@ -379,7 +381,8 @@ class Manager:
     def account_display_identity(account):
         if account:
             return (account["account_id"], account["role"], account["name"], tuple(account["authors"]),
-                    account.get("auth_method"), bool(account.get("password_change_required")))
+                    account.get("auth_method"), bool(account.get("password_change_required")),
+                    bool(account.get("map_author")))
         return None
 
     def update_account_button(self):
@@ -890,6 +893,7 @@ class Manager:
         managed = not vanilla
         chosen = [] if vanilla else self.store.resolve()
         online = ACTIVE_GAME == "ce2" and any(meta["id"] == ONLINE for meta, _ in chosen)
+        maps = managed and ACTIVE_GAME == "ce2" and any(meta["id"] == MAP_MOD for meta, _ in chosen)
         directory = ROOT / "runs" / uuid4().hex
         directory.mkdir(parents=True)
         expected = {meta["id"]: meta["version"] for meta, _ in chosen}
@@ -903,10 +907,20 @@ class Manager:
         self.journal.record("launch")
         put_json(ROOT / "recent-runtime.json", {"session": directory.name, "mods": []})
         endpoint = None
+        map_bridge_failed = False
         try:
             if managed:
                 stage(self.store, chosen, directory, game_hash=self.installed_game_hash)
                 bootstrap(game, BOOTSTRAP_ROOT)
+            if maps:
+                try:
+                    bridge = MapBridge(self.service, self.accounts, directory,
+                                       lambda: self.events.put((self.focus_map_account, bridge)))
+                    self.map_bridge = bridge
+                    bridge.start()
+                except (OSError, ValueError, RuntimeError):
+                    self.stop_map_bridge()
+                    map_bridge_failed = True
             if online:
                 from online_agent import Agent
                 from agent_telemetry import inventory_projection
@@ -929,6 +943,7 @@ class Manager:
             process = launch_game(steam, game, directory, managed=managed, endpoint=endpoint)
         except Exception as exc:
             self.stop_agent()
+            self.stop_map_bridge()
             self.journal.record("launch_failed", exception=type(exc).__name__, **path_failure_fields(exc))
             self.capture_path_failure(exc)
             self.flush_auto()
@@ -939,6 +954,9 @@ class Manager:
                         "absent_since": None, "waiting_notice": False, "log_offset": 0,
                         "loader_directory": getattr(process, "ce2_loader_session", directory)}
         self.state.set(tr("正在启动游戏并等待运行回执…") if managed else tr("正在启动 Steam 原版…"))
+        if map_bridge_failed:
+            self.state.set(shop_t("正在启动游戏；地图账号代理不可用。",
+                                  "Starting game; map account bridge unavailable."))
         self.refresh()
 
     def focus_diagnostics(self, _):
@@ -951,6 +969,21 @@ class Manager:
         if self.agent:
             agent, self.agent = self.agent, None
             threading.Thread(target=agent.close, daemon=True).start()
+
+    def focus_map_account(self, bridge):
+        if bridge is not self.map_bridge or self._closing:
+            return
+        self.root.deiconify()
+        self.root.lift()
+        self.account_ui.map_account()
+
+    def stop_map_bridge(self):
+        if self.map_bridge:
+            bridge, self.map_bridge = self.map_bridge, None
+            try:
+                bridge.close()
+            except OSError:
+                pass
 
     def game_activity(self, pids, now):
         """Release a stale session only after a successful process snapshot."""
@@ -1087,6 +1120,7 @@ class Manager:
             return
         self.session = None
         self.stop_agent()
+        self.stop_map_bridge()
         if cancelled:
             status = "已结束等待 Steam 启动。"
         elif session["game_started"] is None:
@@ -1801,6 +1835,7 @@ class Manager:
         if self.sync is not None:
             self.guard(self.sync.capture)()
         self.stop_agent()
+        self.stop_map_bridge()
         self.save_window_layout()
         self.root.destroy()
 
@@ -1808,6 +1843,7 @@ class Manager:
         if event.widget is not self.root or self._closing:
             return
         self._closing = True
+        self.stop_map_bridge()
         if self._poll_after is not None:
             self.root.after_cancel(self._poll_after)
             self._poll_after = None

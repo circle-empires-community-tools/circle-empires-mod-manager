@@ -48,6 +48,8 @@ class AccountError(ServerOperationError):
         messages = {
             "invalid_session": ("会话已失效，请重新登录。", "Your session has expired. Sign in again."),
             "password_required": ("此账号需要密码。", "This account requires a password."),
+            "password_already_set": ("此账号已有密码，请刷新账号状态。", "This account already has a password. Refresh the account status."),
+            "map_author_required": ("请先启用地图作者身份。", "Activate map author access first."),
             "password_change_required": ("请先更改临时密码。", "Change your temporary password first."),
             "password_reuse": ("新密码须与临时密码不同。", "Choose a password different from the temporary password."),
             "developer_not_found": ("此开发者账号已不可用，请刷新清单。", "The developer account is unavailable. Refresh the list."),
@@ -150,6 +152,10 @@ def _account(value):
         if value["auth_method"] != "device" or role != "admin":
             raise AccountError(0, "response_invalid")
         account["auth_method"] = "device"
+    if "map_author" in value:
+        if type(value["map_author"]) is not bool:
+            raise AccountError(0, "response_invalid")
+        account["map_author"] = value["map_author"]
     return account
 
 
@@ -533,9 +539,15 @@ class AccountClient:
             raise AccountError(0, "response_invalid")
         return value
 
-    def _replace(self, operation, *, data=None, auth=False, optional_auth=False, extra_headers=None):
+    def _replace(self, operation, *, data=None, auth=False, optional_auth=False, extra_headers=None,
+                 expected_headers=None, expected_account_id=None):
         with self._changes:
             with self._state_lock:
+                if expected_headers is not None:
+                    prior = self._current
+                    if (prior is None or expected_account_id != prior["account"]["account_id"]
+                            or expected_headers.get("Authorization") != "Bearer " + prior["session_token"]):
+                        raise AccountError(401, "session_changed")
                 marker = self._reserve_operation(require_current=auth or optional_auth)
                 previous = self._current if auth or optional_auth else None
                 if previous is not None and previous["expires_at"] <= time.time():
@@ -610,6 +622,30 @@ class AccountClient:
 
     def change_password(self, password):
         return self._replace("password", data={"password": _password(password)}, auth=True)
+
+    def map_author_status(self, *, expected_headers=None, account_id=None):
+        with self._state_lock:
+            session = self._active()
+            if not session:
+                raise AccountError(401, "invalid_session")
+            if expected_headers is not None and (
+                expected_headers.get("Authorization") != "Bearer " + session["session_token"]
+                or account_id != session["account"]["account_id"]
+            ):
+                raise AccountError(401, "session_changed")
+        payload, _ = self._request("map-author", auth=True, session=session)
+        if any(type(payload.get(key)) is not bool for key in ("map_author", "password_set")):
+            raise AccountError(0, "response_invalid")
+        with self._state_lock:
+            if self._active() is not session:
+                raise AccountError(401, "session_changed")
+            session["account"]["map_author"] = payload["map_author"]
+        return {key: payload[key] for key in ("map_author", "password_set")}
+
+    def enroll_map_author(self, password=None, *, expected_headers=None, account_id=None):
+        data = {} if password is None else {"password": _password(password)}
+        return self._replace("map-author", data=data, auth=True, expected_headers=expected_headers,
+                             expected_account_id=account_id)
 
     def list_developers(self, *, admin_id=None):
         payload, _ = self._request("admin/developers", auth=True, device_admin=True, account_id=admin_id)
