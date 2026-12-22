@@ -555,9 +555,24 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class ServerOperationError(RuntimeError):
-    def __init__(self, message, status):
+    def __init__(self, message, status, *, code=None):
         super().__init__(message)
         self.status = status
+        self.code = code
+
+
+def maintenance_error_code(status, body):
+    """Decode stable account errors and older shop compare-and-set responses."""
+    if len(body) <= 8192:
+        try:
+            payload = json.loads(body.decode("utf-8"))
+            code = payload.get("error") if isinstance(payload, dict) else None
+            if isinstance(code, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,47}", code):
+                return code
+        except (UnicodeError, ValueError, RecursionError):
+            pass
+    return {401: "invalid_session", 403: "permission_denied", 409: "revision_conflict"}.get(
+        status, "request_failed")
 
 
 class Service:
@@ -684,10 +699,18 @@ class Service:
             raise ValueError(tr('作者管理响应无效'))
         return result
 
-    def upload_mod(self, source, token, sha, *, tags=None, auth=None):
+    def upload_mod(self, source, token, sha, *, tags=None, auth=None, maintenance=None):
         if not self.base:
             raise RuntimeError(tr('商店服务地址尚未配置'))
         fields = self._publisher_headers(token, auth)
+        if maintenance is not None:
+            if (auth is None or not isinstance(maintenance, dict)
+                    or set(maintenance) != {"X-CE2-Expected-SHA256", "X-CE2-Expected-Metadata-Revision", "X-CE2-Grant-Revision"}
+                    or not re.fullmatch(r"[a-f0-9]{64}", maintenance.get("X-CE2-Expected-SHA256", ""))
+                    or any(not isinstance(maintenance[key], str) or not re.fullmatch(r"[0-9]+", maintenance[key])
+                           for key in ("X-CE2-Expected-Metadata-Revision", "X-CE2-Grant-Revision"))):
+                raise ValueError(tr('作者管理请求无效'))
+            fields.update(maintenance)
         if tags is not None:
             if (not isinstance(tags, (list, tuple)) or not 1 <= len(tags) <= 5 or
                     not all(isinstance(tag, str) and re.fullmatch("[a-z][a-z0-9_]{0,31}", tag) for tag in tags)
@@ -706,6 +729,15 @@ class Service:
                 with self.opener.open(request, timeout=45) as response:
                     return json.loads(response.read(16 * 1024))
             except HTTPError as error:
+                if maintenance is not None:
+                    try:
+                        with error:
+                            body = error.read(8193)
+                    except OSError:
+                        body = b""
+                    code = maintenance_error_code(error.code, body)
+                    raise ServerOperationError(tr('上传失败，服务返回 HTTP {value0}', value0=error.code),
+                                               error.code, code=code) from None
                 if error.code in {400, 401, 403, 409, 429, 507}:
                     message = error.read(1024).decode("utf-8", "replace")
                     translated = tr(message)

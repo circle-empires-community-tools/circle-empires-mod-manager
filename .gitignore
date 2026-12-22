@@ -5,6 +5,7 @@ __pycache__/
 **/bin/
 **/obj/
 /resources/service.json
+/resources/release-trust.json
 /resources/server-cert.pem
 *.dpapi
 *.pem
