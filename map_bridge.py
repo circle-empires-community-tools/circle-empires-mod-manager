@@ -25,6 +25,8 @@ REMOTE_PREFIX = "/ce2/v1/games/ce2/maps"
 RANDOM_NAMESPACE = "/random-templates"
 RANDOM_KIND = "random_template"
 RANDOM_FORMAT = "ce2.random.template.1"
+BINDING_HEADER = "X-CE2-Map-Binding-Generation"
+BINDING_GENERATION = re.compile(r"[0-9a-f]{32}\Z")
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 MAP_ID = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}\Z")
 VERSION = re.compile(r"(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\Z")
@@ -341,6 +343,7 @@ def _check_random_result(route, value, *, conflict=False, requested=None):
 class Binding:
     account_id: str
     headers: dict
+    generation: str
 
 
 class Transfer:
@@ -513,7 +516,7 @@ class MapBridge:
             account, headers = self.accounts.authorization_for(self.service, account_id=account_id)
             if expected_headers is not None and headers != expected_headers:
                 return False
-            self._binding = Binding(account["account_id"], headers) if account else None
+            self._binding = Binding(account["account_id"], headers, secrets.token_hex(16)) if account else None
             bound = bool(self._binding)
         self.cancel_stale_transfers()
         return bound
@@ -529,10 +532,15 @@ class MapBridge:
                     transfer.interrupt()
 
     @contextmanager
-    def transfer(self, connection, binding):
+    def transfer(self, connection, binding, *, write=False):
         active = Transfer(connection, binding)
         with self._lock:
-            self.assert_active(binding, active.deadline)
+            try:
+                self.assert_active(binding, active.deadline)
+            except MapError as error:
+                if write and error.status in (401, 403):
+                    raise MapError(401, "session_changed") from None
+                raise
             self._transfers.add(active)
         active.timer.start()
         try:
@@ -581,35 +589,44 @@ class MapBridge:
             result["password_change_required"] = bool(current and current.get("password_change_required"))
             return result
         try:
-            account = self._identity(binding)
-            result.update(signed_in=True, account_name=account["name"])
             status, account = self._author(binding)
             result.update(password_set=status["password_set"],
                           map_author=bool(status["map_author"] and account.get("map_author")))
         except MapError as error:
             if error.status in (401, 403):
-                result.update(signed_in=False, password_change_required=error.code == "password_change_required")
-                result.pop("account_name", None)
-            else:
-                try:
-                    self._identity(binding)
-                except MapError:
-                    result.update(signed_in=False)
-                    result.pop("account_name", None)
+                result["password_change_required"] = error.code == "password_change_required"
+                return result
+        try:
+            with self._lock:
+                account = self._identity(binding)
+                result.update(signed_in=True, account_name=account["name"],
+                              binding_generation=binding.generation)
+        except MapError as error:
+            result.update(map_author=False, password_set=False,
+                          password_change_required=error.code == "password_change_required")
         return result
 
-    def authorization(self, access):
+    def authorization(self, access, *, write=False, generation=None):
         if access == "public":
             return None
         with self._lock:
             binding = self._binding
-        if not binding:
-            current = self.accounts.current_account
-            if current and current.get("password_change_required"):
-                raise MapError(403, "password_change_required")
-            raise MapError(401, "session_required")
-        self._identity(binding)
-        return binding
+            if write:
+                if (not binding or not _matches(BINDING_GENERATION, generation)
+                        or generation != binding.generation):
+                    raise MapError(401, "session_changed")
+            if not binding:
+                current = self.accounts.current_account
+                if current and current.get("password_change_required"):
+                    raise MapError(403, "password_change_required")
+                raise MapError(401, "session_required")
+            try:
+                self._identity(binding)
+            except MapError as error:
+                if write and error.status in (401, 403):
+                    raise MapError(401, "session_changed") from None
+                raise
+            return binding
 
     def require_author(self, binding):
         status, account = self._author(binding)
@@ -873,8 +890,11 @@ class _Handler(BaseHTTPRequestHandler):
                     raise MapError(415, "map_request_invalid")
                 if not 0 < length <= BODY_LIMIT:
                     raise MapError(413 if length > BODY_LIMIT else 400, "map_request_invalid")
-            binding = bridge.authorization(route.access)
-            with bridge.transfer(self.connection, binding) as active:
+            write = route.body in ("upload", "metadata", "subscription", "report")
+            generations = self.headers.get_all(BINDING_HEADER, [])
+            generation = generations[0] if len(generations) == 1 else None
+            binding = bridge.authorization(route.access, write=write, generation=generation)
+            with bridge.transfer(self.connection, binding, write=write) as active:
                 if route.body and route.body != "upload":
                     raw = self.rfile.read(length)
                     if len(raw) != length:

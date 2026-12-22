@@ -19,12 +19,13 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from dev_paths import temporary_directory
-from map_bridge import LOCAL_PREFIX, REMOTE_PREFIX, MapBridge
+from map_bridge import BINDING_HEADER, LOCAL_PREFIX, REMOTE_PREFIX, MapBridge
 
 
 DATA = b"fixed-map-fixture" * 10000
 SHA = sha256(DATA).hexdigest()
 ACCOUNT = {"account_id": "test", "name": "test", "role": "developer", "authors": ["Test"]}
+CURRENT_GENERATION = object()
 
 
 class Fixture(BaseHTTPRequestHandler):
@@ -46,6 +47,7 @@ class Fixture(BaseHTTPRequestHandler):
 
     def dispatch(self):
         raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        self.server.binding_headers.extend(self.headers.get_all(BINDING_HEADER, []))
         self.server.calls.append((self.command, self.path, self.headers.get("Authorization"),
                                   self.headers.get("X-CE2-Map-SHA256"), raw))
         if self.path == "/ce2/v1/accounts/map-author":
@@ -101,6 +103,7 @@ class MapBridgeTests(unittest.TestCase):
         self.upstream = ThreadingHTTPServer(("127.0.0.1", 0), Fixture)
         self.upstream.daemon_threads = True
         self.upstream.calls = []
+        self.upstream.binding_headers = []
         self.upstream.author = True
         self.upstream.password_set = True
         self.upstream.author_status_missing = False
@@ -140,20 +143,29 @@ class MapBridgeTests(unittest.TestCase):
     def session(self, token="a", account=None):
         return {"account": dict(account or ACCOUNT), "session_token": token * 64, "expires_at": time.time() + 3600}
 
-    def request(self, method, suffix, data=None, *, headers=None, token=None, prefix=LOCAL_PREFIX):
+    def request(self, method, suffix, data=None, *, headers=None, token=None, prefix=LOCAL_PREFIX,
+                generation=CURRENT_GENERATION):
         conn = HTTPConnection(self.bridge.host, timeout=5)
         auth = "Bearer " + (self.bridge.token if token is None else token)
+        request_headers = {"Authorization": auth, **(headers or {})}
+        if method in ("POST", "PATCH") and suffix != "/account/open":
+            if generation is CURRENT_GENERATION:
+                binding = self.bridge._binding
+                generation = binding.generation if binding else None
+            if generation is not None:
+                request_headers[BINDING_HEADER] = generation
         try:
-            conn.request(method, prefix + suffix, body=data, headers={"Authorization": auth, **(headers or {})})
+            conn.request(method, prefix + suffix, body=data, headers=request_headers)
             response = conn.getresponse()
             raw = response.read()
             return response.status, dict(response.headers), raw
         finally:
             conn.close()
 
-    def result(self, method, suffix, data=None):
+    def result(self, method, suffix, data=None, *, generation=CURRENT_GENERATION):
         return self.request(method, suffix, json.dumps(data).encode() if data is not None else None,
-                            headers={"Content-Type": "application/json"} if data is not None else None)
+                            headers={"Content-Type": "application/json"} if data is not None else None,
+                            generation=generation)
 
     def test_public_and_descriptor(self):
         self.assertEqual(read_json(self.bridge.descriptor), {"schema": 1, "game_id": "ce2",
@@ -196,6 +208,7 @@ class MapBridgeTests(unittest.TestCase):
 
     def test_private_operations_and_identity_rebind(self):
         status = json.loads(self.result("GET", "/status")[2])
+        self.assertRegex(status.pop("binding_generation"), r"^[0-9a-f]{32}$")
         self.assertEqual(status, {"game_id": "ce2", "signed_in": True, "map_author": True,
                                   "password_set": True, "password_change_required": False, "account_name": "test"})
         result = self.result("GET", "/subscriptions")
@@ -208,7 +221,9 @@ class MapBridgeTests(unittest.TestCase):
         other._save_session(self.session("b"))
         call_count = len(self.upstream.calls)
         self.assertEqual(self.result("GET", "/subscriptions")[0], 401)
-        self.assertFalse(json.loads(self.result("GET", "/status")[2])["signed_in"])
+        unbound = json.loads(self.result("GET", "/status")[2])
+        self.assertFalse(unbound["signed_in"])
+        self.assertNotIn("binding_generation", unbound)
         self.assertEqual(len(self.upstream.calls), call_count)
         account, headers = self.accounts.authorization_for(self.service)
         self.assertTrue(self.bridge.bind(expected_headers=headers, account_id=account["account_id"]))
@@ -218,6 +233,66 @@ class MapBridgeTests(unittest.TestCase):
         self.assertEqual(self.result("GET", "/subscriptions")[0], 401)
         self.assertEqual(self.result("GET", "")[0], 200)
         self.assertIsNone(self.upstream.calls[-1][2])
+
+    def test_binding_generation_rejects_stale_and_missing_writes(self):
+        status_a = json.loads(self.result("GET", "/status")[2])
+        generation_a = status_a["binding_generation"]
+        self.assertEqual(status_a["account_name"], "test")
+        subscription = {"map_id": "fixture", "expected_revision": 0, "subscribed": True}
+        other = AccountClient(self.service, self.root)
+        other._save_session(self.session("b", {**ACCOUNT, "account_id": "second", "name": "Second"}))
+
+        def rejected(method, suffix, payload, generation):
+            before = len(self.upstream.calls)
+            status, _, raw = self.result(method, suffix, payload, generation=generation)
+            self.assertEqual((status, json.loads(raw)), (401, {"error": "session_changed"}))
+            self.assertEqual(len(self.upstream.calls), before)
+
+        rejected("POST", "/subscriptions", subscription, generation_a)
+        account, headers = self.accounts.authorization_for(self.service)
+        self.assertTrue(self.bridge.bind(expected_headers=headers, account_id=account["account_id"]))
+        status_b = json.loads(self.result("GET", "/status")[2])
+        generation_b = status_b["binding_generation"]
+        self.assertEqual(status_b["account_name"], "Second")
+        self.assertNotEqual(generation_a, generation_b)
+        for namespace in ("", "/random-templates"):
+            for generation in (generation_a, None, "invalid", generation_b + ", " + generation_b):
+                rejected("POST", namespace + "/subscriptions", subscription, generation)
+            rejected("PATCH", namespace + "/author/works/fixture", {"expected_revision": 0, "listed": False}, generation_a)
+            rejected("POST", namespace + "/works/fixture/report", {"reason": "other"}, generation_a)
+            status, _, raw = self.request("POST", namespace + "/upload", DATA,
+                                          headers={"Content-Type": "application/octet-stream"}, generation=generation_a)
+            self.assertEqual((status, json.loads(raw)), (401, {"error": "session_changed"}))
+        before = len(self.upstream.calls)
+        raw = json.dumps(subscription).encode()
+        with_duplicate = HTTPConnection(self.bridge.host, timeout=5)
+        try:
+            with_duplicate.putrequest("POST", LOCAL_PREFIX + "/subscriptions")
+            with_duplicate.putheader("Authorization", "Bearer " + self.bridge.token)
+            with_duplicate.putheader("Content-Type", "application/json")
+            with_duplicate.putheader("Content-Length", str(len(raw)))
+            with_duplicate.putheader(BINDING_HEADER, generation_b)
+            with_duplicate.putheader(BINDING_HEADER, generation_b)
+            with_duplicate.endheaders(raw)
+            response = with_duplicate.getresponse()
+            self.assertEqual((response.status, json.loads(response.read())), (401, {"error": "session_changed"}))
+        finally:
+            with_duplicate.close()
+        self.assertEqual(len(self.upstream.calls), before)
+        self.assertEqual(self.result("POST", "/subscriptions", subscription, generation=generation_b)[0], 200)
+        self.assertEqual(self.upstream.calls[-1][2], "Bearer " + "b" * 64)
+        self.assertEqual(self.upstream.binding_headers, [])
+        self.assertEqual(self.result("GET", "/subscriptions", generation=None)[0], 200)
+        self.assertTrue(self.bridge.bind())
+        generation_b2 = json.loads(self.result("GET", "/status")[2])["binding_generation"]
+        self.assertNotEqual(generation_b, generation_b2)
+        rejected("POST", "/subscriptions", subscription, generation_b)
+        self.assertEqual(self.result("POST", "/subscriptions", subscription, generation=generation_b2)[0], 200)
+        self.accounts.forget()
+        self.assertFalse(self.bridge.bind())
+        self.assertNotIn("binding_generation", json.loads(self.result("GET", "/status")[2]))
+        rejected("POST", "/subscriptions", subscription, generation_b2)
+        self.assertEqual(self.result("GET", "")[0], 200)
 
     def test_author_gate_and_enrollment(self):
         self.upstream.author = self.upstream.password_set = False
@@ -287,6 +362,39 @@ class MapBridgeTests(unittest.TestCase):
         self.assertEqual(self.result("GET", "/subscriptions")[0], 403)
         self.assertTrue(self.accounts.current_account["password_change_required"])
         self.assertEqual(AccountClient(self.service, self.root).headers_for(self.service), {})
+
+    def test_generation_preserves_in_flight_write_cancellation(self):
+        generation = json.loads(self.result("GET", "/status")[2])["binding_generation"]
+        self.upstream.error = (403, {"error": "map_not_owned"})
+        payload = {"map_id": "fixture", "expected_revision": 0, "subscribed": True}
+        outcomes = []
+
+        def waiting():
+            try:
+                status, _, raw = self.result("POST", "/subscriptions", payload, generation=generation)
+                outcomes.append((status, json.loads(raw)["error"]))
+            except (RemoteDisconnected, ConnectionResetError, OSError):
+                outcomes.append("cancelled")
+
+        for rebind in (False, True):
+            self.upstream.wait = threading.Event()
+            self.addCleanup(self.upstream.wait.set)
+            self.upstream.entered.clear()
+            worker = threading.Thread(target=waiting)
+            worker.start()
+            try:
+                self.assertTrue(self.upstream.entered.wait(5))
+                if rebind:
+                    self.accounts._save_session(self.session("b", {**ACCOUNT, "account_id": "second", "name": "Second"}))
+                    self.assertTrue(self.bridge.bind())
+                self.assertEqual(self.upstream.calls[-1][2], "Bearer " + "a" * 64)
+            finally:
+                self.upstream.wait.set()
+                worker.join(5)
+            self.assertFalse(worker.is_alive())
+        self.assertEqual(outcomes[0], (403, "map_not_owned"))
+        self.assertIn(outcomes[1], ((401, "invalid_session"), "cancelled"))
+        self.assertEqual(self.upstream.binding_headers, [])
 
     def test_upstream_projection_and_error_codes_are_bounded(self):
         self.upstream.success_override = {"total": {"session_token": "synthetic-secret"}}
