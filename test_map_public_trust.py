@@ -290,6 +290,20 @@ class PublicTrustTests(unittest.TestCase):
         self.assertTrue((lease.run / OWNER_NAME).is_file())
         cleanup.assert_not_called()
 
+    def test_unobserved_steam_timeout_also_preserves_late_start_descriptor(self):
+        from manager import Manager
+        lease = MapPublicTrust.create(self.service, self.run_dir())
+        self.addCleanup(lease.discard)
+        session = {"map_public_trust": lease, "directory": lease.run, "game_started": None}
+        app = SimpleNamespace(session=session, stop_agent=Mock(), stop_map_bridge=Mock(),
+                              save_recent_diagnostics=Mock(), state=Mock(), refresh=Mock(), journal=Mock())
+        with patch("manager.cleanup_alias") as cleanup:
+            Manager.game_exited(app, session, None)
+        self.assertTrue((lease.run / DESCRIPTOR_NAME).is_file())
+        self.assertTrue((lease.run / OWNER_NAME).is_file())
+        cleanup.assert_not_called()
+        app.journal.record.assert_called_once_with("launch_failed")
+
     def test_launch_parameter_is_absent_for_other_launch_modes(self):
         run = self.run_dir()
         lease = MapPublicTrust.create(self.service, run)

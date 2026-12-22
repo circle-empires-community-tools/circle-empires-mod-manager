@@ -1188,8 +1188,12 @@ class Manager:
         self.map_requirement_pending = None
         self.stop_agent()
         self.stop_map_bridge()
-        if not cancelled and session.get("map_public_trust"):
-            session["map_public_trust"].discard()
+        public_trust = session.get("map_public_trust")
+        # A Steam timeout without an observed game is still a pending launch.
+        # Keep the public descriptor and its launch alias for a delayed start.
+        pending_public_start = public_trust is not None and session.get("game_started") is None
+        if not cancelled and public_trust and not pending_public_start:
+            public_trust.discard()
         if cancelled:
             status = "已结束等待 Steam 启动。"
         elif session["game_started"] is None:
@@ -1203,7 +1207,7 @@ class Manager:
                 self.journal.record("load_failed")
             status = "游戏已退出，可通过「反馈问题」提交最近一次诊断。"
         self.save_recent_diagnostics()
-        if not cancelled:
+        if not cancelled and not pending_public_start:
             try:
                 cleanup_alias(session.get("loader_directory", session["directory"]), session["directory"])
             except OSError:
