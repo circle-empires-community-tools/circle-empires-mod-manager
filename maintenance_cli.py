@@ -5,7 +5,7 @@ from pathlib import Path
 import sys
 
 from account_client import AccountClient, AccountError
-from core import ROOT, Service, package_meta, service_base
+from core import GLOBAL_ROOT, Service, package_meta, service_base
 from maintenance_client import MODS, PERMISSIONS, MaintenanceClient, manager_metadata
 
 
@@ -57,7 +57,7 @@ def parser():
 
 def active_client():
     service = Service(service_base())
-    account_client = AccountClient(service, ROOT)
+    account_client = AccountClient(service, GLOBAL_ROOT)
     account, headers = account_client.authorization_for(service)
     if account is None:
         raise AccountError(401, "invalid_session")
@@ -93,7 +93,7 @@ def execute(client, args, on_draft=None):
     if op == "mod-state":
         return client.mod_state(args.mod_id)
     if op in {"publish-mod", "edit-mod"}:
-        meta = package_meta(args.zip) if op == "publish-mod" else None
+        meta = package_meta(args.zip, expected_game_id="ce2") if op == "publish-mod" else None
         ident = meta["id"] if meta is not None else args.mod_id
         baseline = client.mod_state(ident)
         if (baseline["package"]["sha256"] != args.expected_sha256

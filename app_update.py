@@ -18,7 +18,7 @@ import time
 import uuid
 
 from app_version import VERSION
-from core import ROOT, remember_profile_root
+from core import GLOBAL_ROOT as ROOT, remember_profile_root
 MAX_BYTES = 160 * 1024 * 1024
 
 
@@ -157,7 +157,7 @@ def run_worker(plan_path):
                 raise TimeoutError(tr('旧助手未退出，取消替换'))
             time.sleep(.2)
         from core import game_pids
-        if game_pids():
+        if game_pids(all_games=True):
             raise RuntimeError(tr('游戏正在运行，更新已延后'))
         # Isolated UI/API preflight; no user settings, games or cloud startup tasks.
         env = spawn_env()
@@ -166,7 +166,7 @@ def run_worker(plan_path):
                                timeout=40, creationflags=0x08000000)
         if probe.returncode:
             raise RuntimeError(tr('新版启动自检失败，原程序保留'))
-        if game_pids():
+        if game_pids(all_games=True):
             raise RuntimeError(tr('游戏正在运行，更新已延后'))
         pending = target.parent/('.ce2-update-'+job.name+'.pending')
         backup = target.with_name(target.name+'.rollback-'+job.name+'.bak')

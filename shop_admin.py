@@ -78,7 +78,7 @@ class ShopAdmin:
         if changes is not None:
             headers["Content-Type"] = "application/json"
             raw = json.dumps(changes, ensure_ascii=False, allow_nan=False, separators=(",", ":")).encode("utf-8")
-        request = Request(self.service.base + "/ce2/v1/shop/admin/mods/" + ident,
+        request = Request(self.service.base + self.service.game_route("/ce2/v1/shop/admin/mods/" + ident),
                           headers=headers, data=raw, method="GET" if raw is None else "PATCH")
         try:
             with self.service.opener.open(request, timeout=9) as response:

@@ -272,7 +272,8 @@ class SubscriptionController:
             # A preferred version is authoritative for typed prerequisites.
             # Keep the existing exact-reference subscription lookup behavior.
             plan = plan_subscription(roots, lookup, preferred={**preferred, **candidates},
-                                     lookup_rule=lookup_rule, typed_preferred={**preferred, **candidates})
+                                     lookup_rule=lookup_rule, typed_preferred={**preferred, **candidates},
+                                     game_id=self.app.store.game_id)
             plan["refresh_only"] = requested is None
             if requested is None:
                 for ident, candidate in candidates.items():

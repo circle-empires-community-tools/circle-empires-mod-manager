@@ -18,12 +18,13 @@ def prepare_upload(source, meta, dependencies, destination):
     source, destination = Path(source), Path(destination)
     if source.resolve() == destination.resolve():
         raise ValueError(t("临时上传路径不能是原始文件。", "The upload copy must differ from the source."))
-    dependencies = list(dict.fromkeys([LOADER_DEP] + list(dependencies)))
+    game_id = meta.get("game_id", "ce2")
+    dependencies = list(dict.fromkeys(([LOADER_DEP] if game_id == "ce2" else []) + list(dependencies)))
     if len(dependencies) > 100 or any(not isinstance(d, str) or len(d) > 180 or not DEPENDENCY.fullmatch(d) for d in dependencies):
         raise ValueError(t("前置声明无效。", "Invalid dependency declarations."))
     # Copy first: validation and rewriting operate on one stable private snapshot.
     shutil.copyfile(source, destination)
-    copied = package_meta(destination)
+    copied = package_meta(destination, expected_game_id=game_id)
     if copied["sha256"] != meta["sha256"]:
         raise ValueError(t("原始ZIP已变化，请重新选择。", "The source ZIP changed. Select it again."))
     if copied["dependencies"] != dependencies:
@@ -41,7 +42,7 @@ def prepare_upload(source, meta, dependencies, destination):
             staged.replace(destination)
         finally:
             staged.unlink(missing_ok=True)
-    final = package_meta(destination)
+    final = package_meta(destination, expected_game_id=game_id)
     if any(final[k] != meta[k] for k in ("id", "version", "author", "name")) or final["dependencies"] != dependencies:
         raise ValueError(t("上传副本身份或前置不一致。", "Upload copy identity or dependencies do not match."))
     return final
@@ -81,7 +82,7 @@ class Publishing:
     def start(self):
         self.busy.state(["disabled"])
         self.notice.set(t("正在校验ZIP…", "Validating ZIP…"))
-        self.app.later(lambda: package_meta(self.source), self.authorize, self.failure)
+        self.app.later(lambda: package_meta(self.source, expected_game_id=self.app.store.game_id), self.authorize, self.failure)
 
     def authorize(self, meta):
         if not self.exists():

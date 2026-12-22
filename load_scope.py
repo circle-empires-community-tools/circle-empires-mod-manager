@@ -47,7 +47,7 @@ def approved_overrides():
 
 def scoped_metadata(meta, *, overrides=None):
     """Return a copy; an approved exact ZIP identity takes precedence over a declaration."""
-    known = approved_overrides() if overrides is None else overrides
+    known = (approved_overrides() if meta.get("game_id", "ce2") == "ce2" else {}) if overrides is None else overrides
     scope = known.get((meta.get("id"), meta.get("version"), meta.get("sha256")))
     if scope is None:
         declared = meta.get("load_scope")

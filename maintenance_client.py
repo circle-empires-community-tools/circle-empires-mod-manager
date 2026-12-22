@@ -297,7 +297,7 @@ class MaintenanceClient:
                 or package.get("package_name") != metadata["name"]
                 or version(metadata["version"]) <= version(package["version"])):
             raise ValueError("Shared Mods must preserve existing author, ID, package name, and increase version")
-        if package_meta(path)["sha256"] != metadata["sha256"]:
+        if package_meta(path, expected_game_id="ce2")["sha256"] != metadata["sha256"]:
             raise ValueError("Mod ZIP changed")
         if not HEX.fullmatch(package.get("sha256", "")):
             raise ValueError("Invalid current Mod hash")

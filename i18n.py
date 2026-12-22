@@ -274,6 +274,8 @@ RENAMED_OFFICIAL = {
 def display_mod(meta):
     """Return display metadata without changing the package's identity fields."""
     displayed = dict(meta)
+    if meta.get("game_id", "ce2") != "ce2":
+        return displayed
     ident = meta.get("id")
     entry = OFFICIAL_DISPLAY.get(ident) if _language == "en" else None
     renamed = RENAMED_OFFICIAL.get(ident)

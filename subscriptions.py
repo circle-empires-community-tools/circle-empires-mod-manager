@@ -114,7 +114,7 @@ def reference(meta):
 
 
 def plan_subscription(roots, lookup, *, preferred=None, lookup_rule=None, typed_preferred=None,
-                      multiplayer=False):
+                      multiplayer=False, game_id="ce2"):
     """lookup(reference) returns the chosen available metadata, or None.
 
     lookup_rule(rule) can provide available packages by stable Mod ID and range.
@@ -138,7 +138,7 @@ def plan_subscription(roots, lookup, *, preferred=None, lookup_rule=None, typed_
         if meta.get("dependencies") is None:
             warnings.append(f'{ident}: dependency metadata unknown')
         for ref in meta.get("dependencies") or []:
-            if ref == LOADER_DEP:
+            if game_id == "ce2" and ref == LOADER_DEP:
                 continue
             candidate = lookup(ref)
             if candidate is None:
@@ -163,7 +163,7 @@ def plan_subscription(roots, lookup, *, preferred=None, lookup_rule=None, typed_
             candidate = chosen.get(dep) or typed_preferred.get(dep)
             # Installing an explicitly subscribed Online Mod is fine; following
             # a dependency declaration must never add it as a new dependency.
-            if candidate is None and lookup_rule is not None and dep.casefold() != ONLINE:
+            if candidate is None and lookup_rule is not None and (game_id != "ce2" or dep.casefold() != ONLINE):
                 candidate = lookup_rule(rule)
             if candidate is None or candidate.get("id") != dep:
                 warnings.append(f"{ident}: missing dependency {ref}" if english else f"{ident}：缺少前置 {ref}")

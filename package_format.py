@@ -11,6 +11,7 @@ from zip_budget import preflight_zip
 
 GAME_BUILD = "1.280"
 GAME_HASH = "8845d4bcef475cfd1c346db27ce330a2a28ab035861bed4b7ec8eecba6317f7e"
+GAME_IDS = frozenset(("ce2", "rivals"))
 ONLINE = "cn.ziqi.ce2.online"
 CAPACITY = "cn.ziqi.ce2.capacity"
 EXPERIENCE = "cn.ziqi.ce2.experience"
@@ -75,14 +76,37 @@ def members(archive: zipfile.ZipFile) -> dict[str, zipfile.ZipInfo]:
     return {entry.filename: entry for entry in entries.values()}
 
 
-def package_meta(path: Path) -> dict:
+def game_id(value):
+    if not isinstance(value, str) or value not in GAME_IDS:
+        raise ValueError("未知的游戏 ID")
+    return value
+
+
+def unique_json(raw):
+    def unique(items):
+        result = {}
+        for name, value in items:
+            if name in result:
+                raise ValueError("Mod 清单含重复 JSON 字段")
+            result[name] = value
+        return result
+
+    def invalid_constant(value):
+        raise ValueError("Mod 清单含无效 JSON 常量")
+
+    return json.loads(raw.decode("utf-8-sig"), object_pairs_hook=unique, parse_constant=invalid_constant)
+
+
+def package_meta(path: Path, *, expected_game_id: str | None = None) -> dict:
+    if expected_game_id is not None:
+        game_id(expected_game_id)
     with path.open("rb") as package:
         initial = os.fstat(package.fileno())
         preflight_zip(package, max_package=MAX_PACKAGE, max_uncompressed=MAX_PACKAGE)
-        return _read_package(package, initial)
+        return _read_package(package, initial, expected_game_id=expected_game_id)
 
 
-def _read_package(package, initial) -> dict:
+def _read_package(package, initial, *, expected_game_id=None) -> dict:
     with zipfile.ZipFile(package) as archive:
         files = members(archive)
         for filename in ("manifest.json", "ce2mod.json", "README.md", "icon.png"):
@@ -90,10 +114,15 @@ def _read_package(package, initial) -> dict:
                 raise ValueError(f"Mod 包缺少 {filename}")
         if any(files[name].file_size > 65536 for name in ("manifest.json", "ce2mod.json")):
             raise ValueError("Mod 清单过大")
-        ts = json.loads(archive.read("manifest.json").decode("utf-8-sig"))
-        ce = json.loads(archive.read("ce2mod.json").decode("utf-8-sig"))
+        ts = unique_json(archive.read("manifest.json"))
+        ce = unique_json(archive.read("ce2mod.json"))
         if not isinstance(ts, dict) or not isinstance(ce, dict):
             raise ValueError("Mod 清单格式无效")
+        if "game_id" in ts or "gameId" in ts or "gameId" in ce:
+            raise ValueError("游戏 ID 只能在 ce2mod.json 的 game_id 字段声明")
+        declared_game = game_id(ce.get("game_id", "ce2"))
+        if expected_game_id is not None and declared_game != expected_game_id:
+            raise ValueError("Mod 包声明的游戏与所选游戏不一致")
         if not all(isinstance(ce.get(field), str) and MOD_ID.fullmatch(ce[field]) for field in ("id", "author")):
             raise ValueError("Mod ID 或作者无效")
         if not safe_id(ce["id"]):
@@ -140,7 +169,7 @@ def _read_package(package, initial) -> dict:
     current = os.fstat(package.fileno())
     if (initial.st_size, initial.st_mtime_ns) != (current.st_size, current.st_mtime_ns):
         raise ValueError("读取期间 Mod 包发生变化")
-    meta = {"id": ce["id"], "author": ce["author"], "name": ts["name"], "version": ts["version_number"],
+    meta = {"game_id": declared_game, "id": ce["id"], "author": ce["author"], "name": ts["name"], "version": ts["version_number"],
             "label": str(ce.get("title", ts["name"]))[:80],
             "description": str(ts.get("description") or "")[:300],
             "dependencies": deps, "rules": rules,

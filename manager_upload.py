@@ -110,7 +110,8 @@ def review_upload(app, owner, meta, source, on_submit):
     label(panel, t("指定前置将写入新上传版本；原始ZIP及已发布版本保持原件。", "Selected dependencies will be declared in this new upload; original ZIPs and published versions are preserved."),
           color=MUTED, wraplength=680).pack(anchor="w", pady=(0, 8))
     dependencies = tk.Text(panel, height=3, wrap="word", bg=PANEL, fg=TEXT, insertbackground=TEXT)
-    dependencies.insert("1.0", "\n".join(dict.fromkeys([LOADER_DEP] + list(meta.get("dependencies") or []))))
+    loader = [LOADER_DEP] if meta.get("game_id", "ce2") == "ce2" else []
+    dependencies.insert("1.0", "\n".join(dict.fromkeys(loader + list(meta.get("dependencies") or []))))
     label(panel, t("新版本前置（每行Author-Package-x.y.z，保留加载器）", "New version dependencies (Author-Package-x.y.z per line; loader is retained)")).pack(anchor="w")
     dependencies.pack(fill="x", pady=(3, 6))
     lookup = tk.Frame(panel, bg=BG)
@@ -176,7 +177,7 @@ def review_upload(app, owner, meta, source, on_submit):
             return
         try:
             value = fields.value()
-            declarations = list(dict.fromkeys([LOADER_DEP] + [line.strip() for line in dependencies.get("1.0", "end-1c").splitlines() if line.strip()]))
+            declarations = list(dict.fromkeys(loader + [line.strip() for line in dependencies.get("1.0", "end-1c").splitlines() if line.strip()]))
             if len(declarations) > 100 or any(len(d) > 180 or not DEPENDENCY.fullmatch(d) for d in declarations):
                 raise ValueError(t("前置格式无效，请使用Author-Package-x.y.z。", "Invalid dependency; use Author-Package-x.y.z."))
             value["dependencies"] = declarations

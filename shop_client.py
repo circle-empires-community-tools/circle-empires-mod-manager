@@ -5,7 +5,7 @@ from datetime import datetime
 from urllib.error import HTTPError
 from urllib.request import Request
 
-from core import ROOT, ServerOperationError, read_json
+from core import GLOBAL_ROOT as ROOT, ServerOperationError, read_json
 from i18n import get_language
 from package_format import safe_id
 
@@ -31,8 +31,7 @@ def local_time(value):
 def request(service, route, *, data=None, headers=None, method=None, limit=256 * 1024, binary=False):
     if not service.base:
         raise RuntimeError(t("商店服务地址尚未配置。", "The shop service is not configured."))
-    if not route.startswith("/ce2/v1/") or ".." in route or "#" in route:
-        raise ValueError(t("服务接口无效。", "Invalid service route."))
+    route = service.game_route(route)
     fields = {"Accept": "application/octet-stream" if binary else "application/json", **(headers or {})}
     raw = None
     if data is not None:

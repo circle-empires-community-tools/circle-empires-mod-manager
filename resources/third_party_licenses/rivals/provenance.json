@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "platform": "windows-x86",
+  "game_id": "rivals",
+  "bepinex": {
+    "version": "5.4.23.3",
+    "tag": "v5.4.23.3",
+    "commit": "0d627cdcf46a732579db6761009749c1e0436327",
+    "release": "https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.3",
+    "asset": "https://api.github.com/repos/BepInEx/BepInEx/releases/assets/248437365",
+    "asset_name": "BepInEx_win_x86_5.4.23.3.zip",
+    "size": 638308,
+    "sha256": "275bc94fa582ba0ddeb5dca1241fd657d5f101563c3a8dd3a4a6c27ca28e2376",
+    "source_projects": [
+      "https://github.com/BepInEx/BepInEx/blob/0d627cdcf46a732579db6761009749c1e0436327/BepInEx/BepInEx.csproj",
+      "https://github.com/BepInEx/BepInEx/blob/0d627cdcf46a732579db6761009749c1e0436327/BepInEx.Preloader/BepInEx.Preloader.csproj"
+    ],
+    "dependencies": {
+      "HarmonyX": "2.9.0",
+      "Mono.Cecil": "0.10.4",
+      "MonoMod.RuntimeDetour": "22.1.29.1",
+      "MonoMod.Utils": "22.1.29.1",
+      "BepInEx.Harmony": "d4cdcb4cdeac14a0b77012165f5f5a9f5032a9fa"
+    }
+  },
+  "doorstop": {
+    "version": "4.4.0",
+    "tag": "v4.4.0",
+    "commit": "851712bfef21c90e01c951e024609e76716d55f9",
+    "release": "https://github.com/NeighTools/UnityDoorstop/releases/tag/v4.4.0",
+    "asset": "https://api.github.com/repos/NeighTools/UnityDoorstop/releases/assets/248210490",
+    "asset_name": "doorstop_win_release_4.4.0.zip",
+    "asset_sha256": "c5c06efc2719d0853a6aa4838a28a8ead5ffe2b8e3fb366fd579ec5134ff89dd",
+    "asset_size": 23764,
+    "source": "https://api.github.com/repos/NeighTools/UnityDoorstop/zipball/851712bfef21c90e01c951e024609e76716d55f9",
+    "source_name": "UnityDoorstop-v4.4.0-851712bf.zip",
+    "source_sha256": "52aa044997ad419b903dff11a0f0527b62e9091db055a25c71ec9b896cb912cf",
+    "source_size": 107026,
+    "source_git_blobs_verified": 55,
+    "source_gitlinks": 0,
+    "native_pe_machine_hex": "014c",
+    "bepinex_binary_matches_official_doorstop_asset": true
+  },
+  "binary_comparison": {
+    "sample_files_compared": 13,
+    "matching": 13,
+    "distribution_source": "official BepInEx release"
+  },
+  "binary_inventory": [
+    {
+      "file": "core/0Harmony.dll",
+      "official_entry": "BepInEx/core/0Harmony.dll",
+      "size": 204800,
+      "sha256": "1a21cc03424fc82c3dd1346905d16494536b9595ae4162228d99fb7c285c1031"
+    },
+    {
+      "file": "core/0Harmony20.dll",
+      "official_entry": "BepInEx/core/0Harmony20.dll",
+      "size": 112640,
+      "sha256": "553f73c1beba0f0401612820e2c5ba44bed2e1ec4db96596daea8b4766477070"
+    },
+    {
+      "file": "core/BepInEx.Harmony.dll",
+      "official_entry": "BepInEx/core/BepInEx.Harmony.dll",
+      "size": 6656,
+      "sha256": "05d5a58c532dcd7e95bcc0835243b133c56954b11847f818c105e5b842e4ade3"
+    },
+    {
+      "file": "core/BepInEx.Preloader.dll",
+      "official_entry": "BepInEx/core/BepInEx.Preloader.dll",
+      "size": 43008,
+      "sha256": "9ab1376bb0d4ca87b6b63d493d3ffd5f025e94ac401d47243f0e46fd771909bd"
+    },
+    {
+      "file": "core/BepInEx.dll",
+      "official_entry": "BepInEx/core/BepInEx.dll",
+      "size": 128000,
+      "sha256": "9fe4a88d4f949fcdb3222a05c1902fec94f99655501e5eb60408543492ce9884"
+    },
+    {
+      "file": "core/HarmonyXInterop.dll",
+      "official_entry": "BepInEx/core/HarmonyXInterop.dll",
+      "size": 23552,
+      "sha256": "c5f3c4f55e80f463b68ae61f63f01cbec2d1fa03153c6d16eeed8233708e6a3f"
+    },
+    {
+      "file": "core/Mono.Cecil.Mdb.dll",
+      "official_entry": "BepInEx/core/Mono.Cecil.Mdb.dll",
+      "size": 43008,
+      "sha256": "5896d1898f616701fff18f3b2c71e6b844d2390ef9f41e1c5fccce8cb27c698e"
+    },
+    {
+      "file": "core/Mono.Cecil.Pdb.dll",
+      "official_entry": "BepInEx/core/Mono.Cecil.Pdb.dll",
+      "size": 86528,
+      "sha256": "174db44a067f58561510af746f3caeb032037762c57a31c8d9ee32db25174984"
+    },
+    {
+      "file": "core/Mono.Cecil.Rocks.dll",
+      "official_entry": "BepInEx/core/Mono.Cecil.Rocks.dll",
+      "size": 27648,
+      "sha256": "54ac539fb5ddc8b44c0e9acd0fcb7324f89d1a072edf8ebc1b06dd691e3d3927"
+    },
+    {
+      "file": "core/Mono.Cecil.dll",
+      "official_entry": "BepInEx/core/Mono.Cecil.dll",
+      "size": 339456,
+      "sha256": "7ae470288fff4a402899c254d0a76cefef55877f5c54f96e83c797cc5bb6e2f6"
+    },
+    {
+      "file": "core/MonoMod.RuntimeDetour.dll",
+      "official_entry": "BepInEx/core/MonoMod.RuntimeDetour.dll",
+      "size": 105984,
+      "sha256": "40e49bb314391cd7bddc2644f8553eeba92c194b940836b103df16955c464e0c"
+    },
+    {
+      "file": "core/MonoMod.Utils.dll",
+      "official_entry": "BepInEx/core/MonoMod.Utils.dll",
+      "size": 187904,
+      "sha256": "9d1495f147ac93c4f81f84538c1a326e8f8a6aefc78d6289d798f3ce1162c5e9"
+    },
+    {
+      "file": "winhttp.dll",
+      "official_entry": "winhttp.dll",
+      "size": 22016,
+      "sha256": "538c6f42a98986dda3c85e7006bd2a6f33bfee46116d146dfa913606c24d2d19"
+    }
+  ],
+  "license_inventory": [
+    {
+      "file": "BepInEx-LICENSE.txt",
+      "sha256": "e6e534ef6f4347b6449407ee046a3d09cb0174c6f688c996ad0bed94b74b3933",
+      "url": "https://api.github.com/repos/BepInEx/BepInEx/contents/LICENSE?ref=0d627cdcf46a732579db6761009749c1e0436327"
+    },
+    {
+      "file": "UnityDoorstop-LICENSE.txt",
+      "sha256": "20c17d8b8c48a600800dfd14f95d5cb9ff47066a9641ddeab48dc54aec96e331",
+      "url": "https://github.com/NeighTools/UnityDoorstop/blob/851712bfef21c90e01c951e024609e76716d55f9/LICENSE"
+    },
+    {
+      "file": "HarmonyX-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/BepInEx/HarmonyX/v2.9.0/LICENSE",
+      "sha256": "7e54ab4766ef78637a05fb3454663a66de6bb960dbd4c7088890ed76b0844f36"
+    },
+    {
+      "file": "Harmony-original-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/BepInEx/HarmonyX/v2.9.0/LICENSE.Harmony",
+      "sha256": "27e65b8adeedd73c2f76088346efa3756a00e4e88cca5ace0c196ce1733ef570"
+    },
+    {
+      "file": "Mono.Cecil-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/jbevain/cecil/0.10.4/LICENSE.txt",
+      "sha256": "13d58ecbed676511c0c4c4009bff107025e50007ff5e7901dc562700ec62509e"
+    },
+    {
+      "file": "MonoMod-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/MonoMod/MonoMod/v22.01.29.01/LICENSE",
+      "sha256": "0b64833222e3c6a426ad29362d26334619fe02eaf2b89ea9c37805521896c920"
+    },
+    {
+      "file": "bep.harmony-LICENSE.txt",
+      "url": "https://raw.githubusercontent.com/BepInEx/BepInEx.Harmony/d4cdcb4cdeac14a0b77012165f5f5a9f5032a9fa/LICENSE",
+      "sha256": "feb87a2e0c305de3464cc44077da5393c52d8ca6362d37427157d04ec6f4510d"
+    }
+  ]
+}

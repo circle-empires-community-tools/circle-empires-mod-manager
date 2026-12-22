@@ -21,19 +21,19 @@ import zipfile
 from contextlib import contextmanager
 from zip_budget import preflight_zip
 
-from package_format import (CAPACITY, EXPERIENCE, GAME_BUILD, GAME_HASH, LOADER_DEP, MAX_PACKAGE,
-                            OFFICIAL_MODS, ONLINE, digest, members, package_meta, safe_id, version)
+from package_format import (CAPACITY, EXPERIENCE, GAME_BUILD as CE2_BUILD, GAME_HASH as CE2_HASH,
+                            LOADER_DEP, MAX_PACKAGE, OFFICIAL_MODS, ONLINE, digest, members, package_meta,
+                            safe_id, version, game_id as validate_game_id)
 from load_scope import scoped_metadata
 from dependency_rules import version_satisfies
 from library_ops import LibraryOperations
 from path_compat import PathCompatibilityError, loader_session_path, cleanup_alias
+from game_definition import GAMES, pe_machine
+from game_context import select_game, game_root, check_library_path, route_for_game
+from legacy_rivals import import_legacy_rivals
 
-APP_ID = "3093020"
 RESOURCE = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent)) / "resources"
 BOOTSTRAP_ROOT = Path(os.environ["LOCALAPPDATA"]) / "ZiqiCE2"
-GAME_EXE = "Circle Empires 2.exe"
-ASSEMBLY = Path("Circle Empires 2_Data/Managed/Project.Runtime.dll")
-GAME_BUILD_FILE = ASSEMBLY.parents[1] / "StreamingAssets/buildnumber.txt"
 
 
 def atomic(path: Path, data: bytes) -> None:
@@ -93,14 +93,22 @@ def profile_root():
     return max(dates, key=dates.get, default=BOOTSTRAP_ROOT)
 
 
-ROOT = profile_root()
+GLOBAL_ROOT = profile_root()
+ACTIVE_GAME = select_game(GLOBAL_ROOT, sys.argv)
+GAME = GAMES[ACTIVE_GAME]
+ROOT = game_root(GLOBAL_ROOT, ACTIVE_GAME)
+APP_ID = GAME.steam_app_id
+GAME_EXE = GAME.executable
+ASSEMBLY = Path(GAME.runtime_assembly)
+GAME_BUILD_FILE = Path(GAME.native_build_file) if GAME.native_build_file else None
+GAME_BUILD, GAME_HASH = (CE2_BUILD, CE2_HASH) if ACTIVE_GAME == "ce2" else ("", "")
 
 
 def remember_profile_root():
-    if (ROOT / "profiles.json").is_file():
+    if (GLOBAL_ROOT / "profiles.json").is_file():
         try:
             put_json(BOOTSTRAP_ROOT / "profile-location.json",
-                     {"root": "ui-preview" if ROOT.name == "ui-preview" else "."})
+                     {"root": "ui-preview" if GLOBAL_ROOT.name == "ui-preview" else "."})
         except OSError:
             pass
 
@@ -119,13 +127,19 @@ def bounded_zip(path, expected_sha=None):
 
 
 class Store(LibraryOperations):
-    def __init__(self, root: Path = ROOT):
+    def __init__(self, root: Path = ROOT, *, game_id=ACTIVE_GAME, global_root=GLOBAL_ROOT):
         root.mkdir(parents=True, exist_ok=True)
         self.root = root
+        self.game_id = validate_game_id(game_id)
+        self.global_root = Path(global_root)
         self.file = root / "profiles.json"
         self.state = read_json(self.file) if self.file.is_file() else {
             "selected": tr("默认"), "profiles": {tr("默认"): {}}, "steam_override": ""
         }
+        if self.state.get("game_id", self.game_id) != self.game_id:
+            raise ValueError(tr("配置档所属游戏不一致"))
+        if self.game_id == "rivals":
+            self.state["game_id"] = self.game_id
         self.packages = {}
         self.removed = set(self.state.get("removed_mods", ()))
         self.state.setdefault("steam_override", "")
@@ -151,12 +165,26 @@ class Store(LibraryOperations):
         self.packages = {}
         for path in sorted(self.package_directory.glob("*/*.zip")):
             try:
-                meta = scoped_metadata(package_meta(path))
+                meta = scoped_metadata(self.read_package(path))
                 key = meta["id"], meta["version"]
                 if "|".join(key) not in self.removed:
                     self.packages[key] = meta, path
             except (OSError, ValueError, KeyError, TypeError, RuntimeError, zipfile.BadZipFile):
                 continue
+
+    def read_package(self, path, *, allow_legacy=True):
+        try:
+            return package_meta(path, expected_game_id=self.game_id)
+        except ValueError:
+            if self.game_id != "rivals" or not allow_legacy:
+                raise
+            with bounded_zip(path) as archive:
+                if "mod.json" not in members(archive):
+                    raise
+            return import_legacy_rivals(path)
+
+    def check_package_directory(self, path):
+        return check_library_path(path, self.global_root, self.game_id)
 
     def set_game_directory(self, path):
         value = str(Path(path).expanduser().absolute()) if path else ""
@@ -217,27 +245,36 @@ class Store(LibraryOperations):
         put_json(self.file, self.state)
 
     def install(self, source: Path, *, bundled=False, expected=None):
-        meta = scoped_metadata(package_meta(source))
+        meta = scoped_metadata(self.read_package(source, allow_legacy=expected is None))
         key = meta["id"], meta["version"]
         existing = self.packages.get(key)
         if any(ident.casefold() == key[0].casefold() and ident != key[0]
                for ident, _ in self.packages):
             raise ValueError(tr('Mod ID 与已安装的 ID 仅大小写不同'))
-        if any(ident != key[0] and number == key[1] and
+        if meta["author"] and meta["name"] and any(ident != key[0] and number == key[1] and
                (other["author"], other["name"]) == (meta["author"], meta["name"])
                for (ident, number), (other, _) in self.packages.items()):
             raise ValueError(tr('此作者、包名和版本已由其他 Mod ID 使用'))
-        if expected is not None and any(meta[field] != expected[field] for field in ("id", "version", "sha256")):
+        if expected is not None and (meta["game_id"] != expected.get("game_id", "ce2")
+                or any(meta[field] != expected[field] for field in ("id", "version", "sha256"))):
             raise ValueError(tr('下载包与发布清单不一致'))
-        if meta["id"] in OFFICIAL_MODS and not bundled and expected is None:
+        if self.game_id == "ce2" and meta["id"] in OFFICIAL_MODS and not bundled and expected is None:
             if existing is None or existing[0]["sha256"] != meta["sha256"]:
                 raise ValueError(tr('梓奇的官方 Mod 请从 Mod 商店安装'))
         if existing:
             if existing[0]["sha256"] != meta["sha256"]:
                 raise ValueError(tr('同一 Mod 版本已有不同内容'))
             return meta
-        target = self.package_directory / meta["id"] / (meta["version"] + ".zip")
-        atomic(target, source.read_bytes())
+        self.check_package_directory(self.package_directory)
+        target = self._package_path(key)
+        payload = source.read_bytes()
+        if hashlib.sha256(payload).hexdigest() != meta["sha256"]:
+            raise ValueError(tr("读取期间 Mod 包发生变化"))
+        if target.exists():
+            if not target.is_file() or digest(target) != meta["sha256"]:
+                raise ValueError(tr("同一 Mod 版本已有不同内容"))
+        else:
+            atomic(target, payload)
         marker = "|".join(key)
         if marker in self.removed:
             remaining = self.removed - {marker}
@@ -292,8 +329,9 @@ class Store(LibraryOperations):
         by_family = {}
         by_id = {}
         for meta, path in self.packages.values():
-            by_ref[f'{meta["author"]}-{meta["name"]}-{meta["version"]}'] = meta, path
-            by_family.setdefault((meta["author"], meta["name"]), []).append((meta, path))
+            if meta.get("author") and meta.get("name"):
+                by_ref[f'{meta["author"]}-{meta["name"]}-{meta["version"]}'] = meta, path
+                by_family.setdefault((meta["author"], meta["name"]), []).append((meta, path))
             by_id.setdefault(meta["id"], []).append((meta, path))
         for choices in [*by_family.values(), *by_id.values()]:
             choices.sort(key=lambda item: version(item[0]["version"]), reverse=True)
@@ -325,7 +363,7 @@ class Store(LibraryOperations):
                 if not inspect_only and file.exists():
                     # A corrupt or misidentified local file remains a file error,
                     # rather than being mistaken for an absent dependency.
-                    meta = package_meta(file)
+                    meta = self.read_package(file)
                     if (meta["id"], meta["version"]) != (ident, number):
                         raise ValueError(tr("本地包身份与所选版本不一致"))
                 report(ident, ident, tr("选定的 {value0} v{value1} 本地不可用，将跳过；启动时仍会校验文件。",
@@ -334,7 +372,7 @@ class Store(LibraryOperations):
                 picked[ident] = package
 
         def dependency(parent, reference, root):
-            if reference == LOADER_DEP:
+            if self.game_id == "ce2" and reference == LOADER_DEP:
                 return None
             parts = reference.rsplit("-", 2)
             if len(parts) != 3:
@@ -350,7 +388,7 @@ class Store(LibraryOperations):
             candidate = exact or family[0]
             required, _ = candidate
             ident = required["id"]
-            if ident == ONLINE and ident not in selection:
+            if self.game_id == "ce2" and ident == ONLINE and ident not in selection:
                 report(parent["id"], root, tr("{value0} v{value1} 要求 {value2} v{value3}，联机服务未启用。",
                        value0=title(parent), value1=parent["version"],
                        value2=title(required), value3=required_version))
@@ -402,7 +440,7 @@ class Store(LibraryOperations):
                 choices = by_id.get(ident, ())
                 if ident in selection:
                     reason = ("选定版本本地缺失", "the selected version is missing locally")
-                elif ident.casefold() == ONLINE:
+                elif self.game_id == "ce2" and ident.casefold() == ONLINE:
                     reason = ("联机服务未启用", "the multiplayer service is not enabled")
                 elif ident in exclusions:
                     reason = ("该前置已移出当前配置档", "the dependency was removed from this profile")
@@ -435,7 +473,9 @@ class Store(LibraryOperations):
                 return
             traversed.add((ident, root))
             visiting.add(ident)
-            legacy = (dependency(meta, reference, root) for reference in meta["dependencies"])
+            if meta.get("dependencies") is None:
+                report(ident, root, f"{title(meta)}: " + tr("前置元数据尚未核实。"))
+            legacy = (dependency(meta, reference, root) for reference in (meta.get("dependencies") or ()))
             typed = (typed_dependency(meta, rule, root) for rule in meta.get("dependency_rules", ()))
             for chosen in itertools.chain(legacy, typed):
                 if chosen is None:
@@ -470,7 +510,8 @@ class Store(LibraryOperations):
             name = self.state["selected"]
             with zipfile.ZipFile(pending, "w", compression=zipfile.ZIP_STORED) as archive:
                 archive.writestr("profile.json", json.dumps({
-                    "schema": 1, "name": name, "enabled": self.selected, "members": self.current_members,
+                    "schema": 1, **({"game_id": self.game_id} if self.game_id != "ce2" else {}),
+                    "name": name, "enabled": self.selected, "members": self.current_members,
                     "order": self.state["profile_order"].get(name, []),
                     "dependency_exclusions": self.state["dependency_exclusions"].get(name, []),
                     "packages": [meta for meta, _ in payloads.values()]
@@ -491,6 +532,8 @@ class Store(LibraryOperations):
             config = json.loads(archive.read(files["profile.json"]).decode("utf-8-sig"))
             if not isinstance(config, dict) or config.get("schema") != 1:
                 raise ValueError(tr('配置档格式无效'))
+            if validate_game_id(config.get("game_id", "ce2")) != self.game_id:
+                raise ValueError(tr("配置档所属游戏不一致"))
             enabled = config.get("enabled")
             included = config.get("members", enabled)
             order = config.get("order", [])
@@ -523,10 +566,10 @@ class Store(LibraryOperations):
                     raise ValueError(tr('配置整包缺少清单中的 Mod'))
                 source = Path(tmp) / (uuid.uuid4().hex + ".zip")
                 source.write_bytes(archive.read(files[filename]))
-                actual = package_meta(source)
+                actual = self.read_package(source)
                 if any(actual[field] != meta.get(field) for field in ("id", "version", "sha256")):
                     raise ValueError(tr('配置档中的包校验失败'))
-                if actual["id"] in OFFICIAL_MODS:
+                if self.game_id == "ce2" and actual["id"] in OFFICIAL_MODS:
                     existing = self.packages.get(key)
                     if existing is None or existing[0]["sha256"] != actual["sha256"]:
                         raise ValueError(tr('请先从 Mod 商店安装对应的梓奇 Mod 版本'))
@@ -576,22 +619,25 @@ def maintenance_error_code(status, body):
 
 
 class Service:
-    def __init__(self, base: str):
+    def __init__(self, base: str, *, game_id=ACTIVE_GAME):
         parsed = urlsplit(base)
         local = parsed.hostname in {"127.0.0.1", "localhost"}
         if base and (parsed.scheme != "https" and not (local and parsed.scheme == "http") or
                      not parsed.hostname or parsed.username or parsed.password or parsed.query or parsed.fragment):
             raise ValueError(tr('服务地址需要 HTTPS'))
         self.base = base.rstrip("/")
+        self.game_id = validate_game_id(game_id)
         certificate = RESOURCE / "server-cert.pem"
         self.ssl = ssl.create_default_context(cafile=str(certificate) if certificate.is_file() else None)
         self.opener = build_opener(NoRedirect(), HTTPSHandler(context=self.ssl))
 
+    def game_route(self, route):
+        return route_for_game(self.game_id, route)
+
     def request(self, route, *, data=None, limit=256 * 1024):
         if not self.base:
             raise RuntimeError(tr('服务地址尚未配置'))
-        if not route.startswith("/ce2/v1/") or ".." in route:
-            raise ValueError(tr('服务接口无效'))
+        route = self.game_route(route)
         headers = {"Accept": "application/json"}
         raw = None
         if data is not None:
@@ -614,9 +660,9 @@ class Service:
         sha = entry.get("sha256")
         if type(size) is not int or not 1 <= size <= limit or not isinstance(sha, str) or not re.fullmatch("[0-9a-f]{64}", sha):
             raise ValueError(tr('发布文件校验信息无效'))
-        if not self.base or not route.startswith("/ce2/v1/") or ".." in route:
+        if not self.base:
             raise ValueError(tr('下载接口无效'))
-        request = Request(self.base + route)
+        request = Request(self.base + self.game_route(route))
         destination.parent.mkdir(parents=True, exist_ok=True)
         pending = None
         try:
@@ -685,7 +731,7 @@ class Service:
         headers = {"Accept": "application/json", "X-CE2-Author": author, **credential_headers}
         if data is not None:
             headers["Content-Type"] = "application/json"
-        request = Request(self.base + "/ce2/v1/shop/author/mods/" + ident,
+        request = Request(self.base + self.game_route("/ce2/v1/shop/author/mods/" + ident),
                           data=data, headers=headers, method="GET" if changes is None else "PATCH")
         try:
             with self.opener.open(request, timeout=12) as response:
@@ -721,7 +767,8 @@ class Service:
             if hashlib.file_digest(stream, "sha256").hexdigest() != sha:
                 raise ValueError(tr('ZIP 内容已经变化，请重新选择'))
             stream.seek(0)
-            request = Request(self.base + "/ce2/v1/shop/upload", data=stream, method="POST", headers={
+            route = "/ce2/v1/shop/upload" if maintenance is not None else self.game_route("/ce2/v1/shop/upload")
+            request = Request(self.base + route, data=stream, method="POST", headers={
                 "Content-Type": "application/zip", "Content-Length": str(os.fstat(stream.fileno()).st_size),
                 **fields,
             })
@@ -756,12 +803,14 @@ def service_base():
 
 
 def valid_game_directory(path):
-    return (path / GAME_EXE).is_file() and (path / ASSEMBLY).is_file()
+    return GAME.valid_install(path)
 
 
 def game_identity(path):
     """Return the Runtime SHA and the game's declared native build number."""
     runtime_hash = digest(path / ASSEMBLY)
+    if GAME_BUILD_FILE is None:
+        return runtime_hash, ""
     try:
         with (path / GAME_BUILD_FILE).open(encoding="utf-8-sig") as stream:
             line = stream.readline(65)
@@ -813,10 +862,10 @@ def steam_game(override="", *, game_override=""):
                     return steam, game
     if not found_steam:
         raise SteamLocationError(tr('未找到可用的 Steam 安装目录，请先安装或启动 Steam。'))
-    raise RuntimeError(tr('未找到 Steam 中已安装的《环形帝国2》'))
+    raise RuntimeError(tr("未找到 Steam 中已安装的当前游戏"))
 
 
-def game_pids():
+def game_pids(*, all_games=False):
     import ctypes
     from ctypes import wintypes
 
@@ -836,6 +885,7 @@ def game_pids():
     close = kernel.CloseHandle
     close.argtypes, close.restype = (wintypes.HANDLE,), wintypes.BOOL
 
+    executables = {definition.executable.casefold() for definition in GAMES.values()} if all_games else {GAME_EXE.casefold()}
     try:
         handle = snapshot(0x00000002, 0)  # TH32CS_SNAPPROCESS
         if handle == ctypes.c_void_p(-1).value:
@@ -846,7 +896,7 @@ def game_pids():
             pids = set()
             found = first(handle, ctypes.byref(entry))
             while found:
-                if entry.exe.casefold() == GAME_EXE.casefold():
+                if entry.exe.casefold() in executables:
                     pids.add(entry.pid)
                 found = next_entry(handle, ctypes.byref(entry))
             error = ctypes.get_last_error()
@@ -867,7 +917,10 @@ def bootstrap(game, root, *, restore=False):
     manifest = directory / "ownership.json"
     if restore and not manifest.exists():
         return False
-    doorstop = Path(os.environ["CE2_DOORSTOP_LIBRARY"]) if os.environ.get("CE2_DOORSTOP_LIBRARY") else RESOURCE / "loader/winhttp.dll"
+    override = "CE2_DOORSTOP_LIBRARY" if ACTIVE_GAME == "ce2" else "RIVALS_DOORSTOP_LIBRARY"
+    doorstop = Path(os.environ[override]) if os.environ.get(override) else RESOURCE / GAME.loader_resource / "winhttp.dll"
+    if ACTIVE_GAME == "rivals" and pe_machine(doorstop) != GAME.native_machine:
+        raise ValueError(tr("引导器与游戏架构不匹配"))
     sources = {
         "winhttp.dll": doorstop.read_bytes(),
         "doorstop_config.ini": b"[General]\nenabled=false\ntarget_assembly=\nignore_disable_switch=false\n"
@@ -920,14 +973,23 @@ def bootstrap(game, root, *, restore=False):
 
 
 def stage(store: Store, chosen, session: Path, *, game_hash=None):
-    shutil.copytree(RESOURCE / "loader/core", session / "BepInEx/core")
-    observer = session / "BepInEx/plugins/CE2.Observer.dll"
-    observer.parent.mkdir()
-    shutil.copy2(RESOURCE / "loader/CE2.Observer.dll", observer)
+    definition = GAMES[store.game_id]
+    loader = RESOURCE / definition.loader_resource
+    shutil.copytree(loader / "core", session / "BepInEx/core")
+    plugins = session / "BepInEx/plugins"
+    plugins.mkdir()
+    if store.game_id == "ce2":
+        shutil.copy2(loader / "CE2.Observer.dll", plugins / "CE2.Observer.dll")
     mods, locked_mods, rules = [], [], []
     for index, (meta, path) in enumerate(chosen):
         with bounded_zip(path, meta["sha256"]) as archive:
-            for name, info in members(archive).items():
+            contents = members(archive)
+            if meta.get("source_format") == "rivals_mod_json":
+                file_mapping = [(item["sourceRelativePath"], item["targetRelativePath"].removeprefix("BepInEx/"))
+                                for item in meta["file_mapping"]]
+            else:
+                file_mapping = [(name, name) for name in contents]
+            for source_name, name in file_mapping:
                 if name.startswith("plugins/"):
                     relative = f'plugins/{index:03d}-{meta["id"]}/{name[8:]}'
                 elif name.startswith("config/"):
@@ -938,10 +1000,18 @@ def stage(store: Store, chosen, session: Path, *, game_hash=None):
                 if destination.exists():
                     raise ValueError(tr('配置档文件冲突：{value0}', value0=relative))
                 destination.parent.mkdir(parents=True, exist_ok=True)
-                destination.write_bytes(archive.read(info))
+                destination.write_bytes(archive.read(contents[source_name]))
                 if name in meta["rules"]:
                     rules.append({"id": meta["id"], "path": relative, "sha256": digest(destination)})
-        entry = session / "BepInEx/plugins" / f'{index:03d}-{meta["id"]}' / meta["entry"][8:]
+        declared_entry = meta.get("entry")
+        if declared_entry is None:
+            # Legacy archives can contain several plugin DLLs. The complete
+            # mapped archive was staged, but none is an authoritative entry.
+            mods.append({"id": meta["id"], "version": meta["version"], "entry_unverified": True})
+            locked_mods.append({"id": meta["id"], "version": meta["version"], "package_sha256": meta["sha256"],
+                                "entry_unverified": True})
+            continue
+        entry = plugins / f'{index:03d}-{meta["id"]}' / declared_entry[8:]
         mod = {"id": meta["id"], "version": meta["version"], "sha256": digest(entry)}
         scope = scoped_metadata(meta).get("load_scope")
         if scope is not None:
@@ -954,7 +1024,8 @@ def stage(store: Store, chosen, session: Path, *, game_hash=None):
         if meta.get("dependency_rules"):
             locked["dependency_rules"] = meta["dependency_rules"]
         locked_mods.append(locked)
-    put_json(session / "profile.lock.json", {"schema": 1, "game": game_hash, "mods": locked_mods, "rules": rules})
+    put_json(session / "profile.lock.json", {"schema": 1, "game": game_hash, "mods": locked_mods, "rules": rules,
+             **({"game_id": store.game_id} if store.game_id != "ce2" else {})})
     return mods
 
 
@@ -970,9 +1041,12 @@ def launch_game(steam, game, session, *, managed, endpoint=None):
             raise RuntimeError(tr('Mod 运行目录兼容处理失败：{value0}\n{value1}',
                                   value0=session, value1=error)) from error
         args += ["--doorstop-enabled", "true", "--doorstop-target-assembly",
-                 str(loader_directory / "BepInEx/core/BepInEx.Preloader.dll"),
-                 "--ce2-run", str(loader_directory), "--ce2-launch-mode", "managed"]
+                 str(loader_directory / "BepInEx/core/BepInEx.Preloader.dll")]
+        if ACTIVE_GAME == "ce2":
+            args += ["--ce2-run", str(loader_directory), "--ce2-launch-mode", "managed"]
         if endpoint:
+            if ACTIVE_GAME != "ce2":
+                raise ValueError(tr("Rivals 仅使用原生联机"))
             put_json(session / "agent.json", endpoint)
             args += ["--ce2-session", str(loader_directory / "agent.json")]
     try:

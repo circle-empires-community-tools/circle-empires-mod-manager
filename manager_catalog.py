@@ -19,7 +19,9 @@ def scope_text(item):
 
 
 def author_text(item):
-    return DEVELOPER if item["id"] in OFFICIAL_MODS and item.get("author") == "Ziqi" else item.get("author", "")
+    if item.get("game_id", "ce2") == "ce2" and item["id"] in OFFICIAL_MODS and item.get("author") == "Ziqi":
+        return DEVELOPER
+    return item.get("author") or t("待核实", "Unverified")
 
 
 def open_details(app, owner, item):

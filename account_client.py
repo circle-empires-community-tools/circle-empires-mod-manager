@@ -391,7 +391,10 @@ class AccountClient:
             if len(raw) > (CONFIG_BODY_LIMIT if config else 8192):
                 raise AccountError(413, "request_too_large")
             headers["Content-Type"] = "application/json"
-        request = Request(self.origin + PREFIX + operation, headers=headers, data=raw,
+        route = PREFIX + operation
+        if operation == "config":
+            route = self.service.game_route(route)
+        request = Request(self.origin + route, headers=headers, data=raw,
                           method="POST" if post or data is not None else "GET")
         limit = CONFIG_LIMIT if config else ACCOUNT_LIMIT
         try:

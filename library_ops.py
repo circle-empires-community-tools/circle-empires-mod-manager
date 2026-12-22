@@ -13,7 +13,7 @@ import zipfile
 from uuid import uuid4
 
 from i18n import tr
-from package_format import digest, package_meta, safe_id, version
+from package_format import digest, safe_id, version
 
 
 def _state_digest(state):
@@ -67,7 +67,7 @@ class LibraryOperations:
     def set_package_directory(self, path):
         with self._library_lock:
             self.recover_library_operations()
-            target = Path(path).expanduser().absolute().resolve()
+            target = self.check_package_directory(Path(path).expanduser().absolute().resolve())
             source = self.package_directory.absolute().resolve()
             if target == source:
                 return
@@ -82,7 +82,7 @@ class LibraryOperations:
                 if candidate.parent.is_symlink() or candidate.parent.is_junction():
                     raise ValueError(tr("Mod 库中的目标不是普通 ZIP 文件。"))
                 try:
-                    meta = package_meta(candidate)
+                    meta = self.read_package(candidate)
                 except (OSError, ValueError, TypeError, KeyError, RuntimeError, zipfile.BadZipFile):
                     continue
                 key = meta["id"], meta["version"]

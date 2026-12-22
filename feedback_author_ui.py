@@ -128,7 +128,7 @@ class RecipientSelector:
 def submit_manual_feedback(service, report, images=()):
     if not service.base:
         raise RuntimeError(t("反馈服务地址尚未配置。", "The feedback service is not configured."))
-    route = "/ce2/v1/feedback"
+    route = service.game_route("/ce2/v1/feedback")
     if images:
         media_type, body = feedback_request(report, images)
         operation = Request(service.base + route, data=body, method="POST", headers={

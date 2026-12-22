@@ -1,0 +1,2 @@
+BepInEx 5.4.23.3 Windows x86; UnityDoorstop 4.4.0 Windows x86.
+Unmodified official binaries. See ../third_party_licenses/rivals/ for notices, provenance and complete Doorstop source.

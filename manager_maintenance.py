@@ -195,7 +195,7 @@ class MaintenanceWindow:
             self._run(lambda: self.client.publish_mod(Path(path), meta, current,
                       capabilities["grant_revisions"]["mod:" + ident], tags or None),
                       lambda receipt: self.notice.set(t("已正式发布 ", "Published ") + receipt["sha256"]))
-        self._run(lambda: (package_meta(Path(path)), self.client.mod_state(ident), self.client.capabilities()), checked)
+        self._run(lambda: (package_meta(Path(path), expected_game_id="ce2"), self.client.mod_state(ident), self.client.capabilities()), checked)
 
     def edit_mod(self):
         ident = self.mod.get()
