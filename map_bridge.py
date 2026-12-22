@@ -1,6 +1,7 @@
 """Per-run, loopback-only CE2 map service. No official credentials cross this boundary."""
 from dataclasses import dataclass
 from contextlib import contextmanager
+from datetime import datetime
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -23,6 +24,7 @@ REMOTE_PREFIX = "/ce2/v1/games/ce2/maps"
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 MAP_ID = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}\Z")
 VERSION = re.compile(r"(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\Z")
+UTC_TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,6})?(?:Z|\+00:00)\Z")
 MAP_ERRORS = frozenset({
     "account_required", "session_required", "invalid_session", "password_change_required",
     "map_author_required", "permission_denied", "rate_limited", "request_too_large",
@@ -96,6 +98,20 @@ def _text(value, limit, *, empty=False, multiline=False):
 
 def _revision(value):
     return type(value) is int and 0 <= value < 2**63 - 1
+
+
+def _timestamp(value):
+    # MapService emits UTC ISO 8601 (microseconds and Z). Keep the exact
+    # representation, including the previously accepted bounded numeric form.
+    if type(value) in (int, float):
+        return 0 <= value < 2**53
+    if not _matches(UTC_TIMESTAMP, value):
+        return False
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return True
 
 
 @dataclass(frozen=True)
@@ -224,7 +240,7 @@ def _project(value):
         elif key in integers:
             valid = type(item) is int and 0 <= item < 2**63
         elif key in times:
-            valid = type(item) in (int, float) and 0 <= item < 2**53
+            valid = _timestamp(item)
         elif key in ("sha256", "version") and item is None:
             valid = True  # Auto-update subscriptions need not store an exact revision.
         else:

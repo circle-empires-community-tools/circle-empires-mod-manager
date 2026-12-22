@@ -62,7 +62,8 @@ class Fixture(BaseHTTPRequestHandler):
                 self.server.wait.wait(5)
             self.reply(status, value)
         elif self.server.success_override is not None:
-            self.reply(200, self.server.success_override)
+            status = 201 if self.path.endswith("/upload") else 200
+            self.reply(status, self.server.success_override)
         elif "/package/" in self.path:
             if self.server.package_wait and self.command == "GET":
                 self.send_response(200)
@@ -295,6 +296,57 @@ class MapBridgeTests(unittest.TestCase):
         self.upstream.success_override = None
         self.upstream.error = (500, {"error": "internal_secret_identifier"})
         self.assertEqual(json.loads(self.result("GET", "/subscriptions")[2]), {"error": "map_request_failed"})
+
+    def test_service_utc_timestamps_across_map_responses(self):
+        # Fixed MapService _now() emits this actual fixture timestamp shape.
+        timestamp = "2026-12-22T02:43:02.247579Z"
+        record = {"game_id": "ce2", "map_id": "fixture", "version": "1.0.0",
+                  "format_version": "1", "kind": "fixed", "game_build": "1.285",
+                  "requirements": [], "sha256": SHA, "size": len(DATA),
+                  "published_at": timestamp, "created_at": timestamp, "updated_at": timestamp,
+                  "author": "fixture", "name": "Map", "description": "",
+                  "listed": True, "metadata_revision": 1, "latest_version": "1.0.0",
+                  "owner_account_id": "synthetic-private-owner", "actor_name": "synthetic-private-actor"}
+        public = {key: value for key, value in record.items()
+                  if key not in ("owner_account_id", "actor_name")}
+        self.upstream.success_override = {"maps": [record], "total": 1, "offset": 0, "limit": 40}
+        status, _, raw = self.result("GET", "")
+        self.assertEqual((status, json.loads(raw)["maps"]), (200, [public]))
+        self.upstream.success_override = {"versions": [record], "total": 1, "offset": 0, "limit": 40}
+        for suffix in ("/works/fixture/versions", "/author/works/fixture/versions"):
+            status, _, raw = self.result("GET", suffix)
+            self.assertEqual((status, json.loads(raw)["versions"]), (200, [public]))
+        self.upstream.success_override = record
+        for suffix in ("/works/fixture", "/version/" + SHA, "/author/works/fixture"):
+            status, _, raw = self.result("GET", suffix)
+            self.assertEqual((status, json.loads(raw)), (200, public))
+        status, _, raw = self.result("PATCH", "/author/works/fixture", {"expected_revision": 0, "name": "Map"})
+        self.assertEqual((status, json.loads(raw)), (200, public))
+        status, _, raw = self.request("POST", "/upload", DATA, headers={
+            "X-CE2-Map-SHA256": SHA, "Content-Type": "application/octet-stream"})
+        self.assertEqual((status, json.loads(raw)), (201, public))
+        self.upstream.error = (409, {"error": "revision_conflict", "current": record})
+        status, _, raw = self.result("PATCH", "/author/works/fixture", {"expected_revision": 0, "name": "Map"})
+        self.assertEqual((status, json.loads(raw)), (409, {"error": "revision_conflict", "current": public}))
+
+    def test_timestamp_calendar_bounds_and_numeric_compatibility(self):
+        # Old local callers already accepted bounded numeric times. Keep that
+        # representation while rejecting non-UTC, malformed and nested values.
+        valid = (0, 1.25, 2**53 - 1, "2026-12-22T02:43:02Z", "2026-12-22T02:43:02.1+00:00")
+        for item in valid:
+            self.upstream.success_override = {"published_at": item}
+            status, _, raw = self.result("GET", "/version/" + SHA)
+            self.assertEqual((status, json.loads(raw)["published_at"]), (200, item))
+        invalid = (False, -1, 2**53, None, {"session_token": "synthetic-secret"}, [],
+                   "2026-02-30T02:43:02.247579Z", "2026-12-22T24:00:00Z",
+                   "2026-12-22T02:43:02.1234567Z", "2026-12-22T02:43:02+08:00",
+                   "2026-12-22T02:43:02", "2026-12-22 02:43:02Z", "a" * 64)
+        for key in ("published_at", "created_at", "updated_at"):
+            for item in invalid:
+                with self.subTest(key=key, item=item):
+                    self.upstream.success_override = {key: item}
+                    status, _, raw = self.result("GET", "/version/" + SHA)
+                    self.assertEqual((status, json.loads(raw)), (502, {"error": "map_response_invalid"}))
 
     def test_package_and_upload(self):
         status, headers, raw = self.result("HEAD", "/package/" + SHA)

@@ -6,6 +6,8 @@ Map API operations use `/maps/v1`. The fixed method/path allowlist and request f
 
 Closing the manager, cancelling launch, launch failure or game-session cleanup shuts down the bridge and deletes its descriptor. A running editor can retain already obtained map bytes and local drafts. Production upload requires a service deployment that enables the approved native format and storage budget. The bridge returns the service's recognized map error codes, including its current unavailable-format and unconfigured-budget errors.
 
+Map work and version records retain the service's UTC ISO 8601 `created_at`, `updated_at` and `published_at` strings, including the microseconds and `Z` emitted by MapService. The same projection applies to revision conflicts. The previously accepted bounded numeric timestamps remain supported.
+
 ## Required Mod handoff
 
 An Online Services client can offer the map requirement action even when the Maps Mod is absent. The game UI offers this only for an authenticated current map proposal and after the player chooses **Subscribe required Mods (next launch)**.
