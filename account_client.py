@@ -50,6 +50,7 @@ class AccountError(ServerOperationError):
             "password_required": ("此账号需要密码。", "This account requires a password."),
             "password_already_set": ("此账号已有密码，请刷新账号状态。", "This account already has a password. Refresh the account status."),
             "map_author_required": ("请先启用地图作者身份。", "Activate map author access first."),
+            "map_author_unavailable": ("当前服务尚未提供地图作者功能。", "Map author access is unavailable on this service."),
             "password_change_required": ("请先更改临时密码。", "Change your temporary password first."),
             "password_reuse": ("新密码须与临时密码不同。", "Choose a password different from the temporary password."),
             "developer_not_found": ("此开发者账号已不可用，请刷新清单。", "The developer account is unavailable. Refresh the list."),
@@ -633,7 +634,12 @@ class AccountClient:
                 or account_id != session["account"]["account_id"]
             ):
                 raise AccountError(401, "session_changed")
-        payload, _ = self._request("map-author", auth=True, session=session)
+        try:
+            payload, _ = self._request("map-author", auth=True, session=session)
+        except AccountError as error:
+            if error.status == 404:
+                raise AccountError(503, "map_author_unavailable") from None
+            raise
         if any(type(payload.get(key)) is not bool for key in ("map_author", "password_set")):
             raise AccountError(0, "response_invalid")
         with self._state_lock:

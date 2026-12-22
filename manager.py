@@ -107,6 +107,7 @@ class Manager:
         self.journal = None
         self.agent = None
         self.map_bridge = None
+        self.map_requirement_pending = None
         self.report_busy = False
         self.feedback_error = None
         self.feedback_path_failure = restore_failure(ROOT)
@@ -471,6 +472,8 @@ class Manager:
         except Empty:
             pass
         self.guard(self.monitor)()
+        if self.map_bridge:
+            self.map_bridge.cancel_stale_transfers()
         if not self.probe:
             from manager_subscriptions import controller
             identity = self.account_display_identity(self.accounts.current_account)
@@ -935,11 +938,14 @@ class Manager:
                         return None
                     return inventory_projection({"mods": list(session["loaded"].values())}, telemetry_lock)
 
-                self.agent = Agent(self.service.base, self.journal,
+                agent = Agent(self.service.base, self.journal,
                     lambda: self.events.put((self.focus_diagnostics, None)),
                     on_network_summary=lambda records: put_json(directory / "network-summary.json", records),
-                    telemetry_version=VERSION, telemetry_inventory=telemetry_inventory)
-                endpoint = self.agent.start()
+                    telemetry_version=VERSION, telemetry_inventory=telemetry_inventory,
+                    on_map_requirements=lambda request: self.events.put(
+                        (self.offer_map_requirements, (agent, directory, request))))
+                self.agent = agent
+                endpoint = agent.start()
             process = launch_game(steam, game, directory, managed=managed, endpoint=endpoint)
         except Exception as exc:
             self.stop_agent()
@@ -976,6 +982,49 @@ class Manager:
         self.root.deiconify()
         self.root.lift()
         self.account_ui.map_account()
+
+    def offer_map_requirements(self, event):
+        from map_requirements import exact_packages
+        from manager_subscriptions import controller
+
+        agent, directory, request = event
+
+        def current():
+            session = self.session
+            return (not self._closing and self.agent is agent and session is not None
+                    and session["directory"] == directory and ACTIVE_GAME == "ce2")
+
+        if not current():
+            return
+        subscriptions = controller(self)
+        if self.map_requirement_pending is not None or subscriptions.busy:
+            self.state.set(shop_t("订阅任务正在进行，请完成后重试。", "A subscription is in progress. Try again afterward."))
+            return
+        marker = object()
+        self.map_requirement_pending = marker
+        self.state.set(shop_t("正在核对地图所需 Mod 的确切版本…", "Checking exact map-required Mod versions…"))
+
+        def ready(items):
+            if self.map_requirement_pending is not marker:
+                return
+            self.map_requirement_pending = None
+            if not current():
+                return
+
+            def completed():
+                self.state.set(shop_t(
+                    "地图所需 Mod 已处理。请选用并启用要求的版本，重新启动游戏后进入房间。",
+                    "Map-required Mods processed. Select and enable the required versions, then restart and rejoin."))
+
+            subscriptions.subscribe_map_requirements(items, self.root, completed)
+
+        def failed(message):
+            if self.map_requirement_pending is marker:
+                self.map_requirement_pending = None
+                if current():
+                    self.state.set(shop_t("地图所需 Mod 取得失败：", "Map-required Mods unavailable: ") + message)
+
+        self.later(lambda: exact_packages(self.service, request, current=current), ready, failed)
 
     def stop_map_bridge(self):
         if self.map_bridge:
@@ -1119,6 +1168,7 @@ class Manager:
         if self.session is not session:
             return
         self.session = None
+        self.map_requirement_pending = None
         self.stop_agent()
         self.stop_map_bridge()
         if cancelled:

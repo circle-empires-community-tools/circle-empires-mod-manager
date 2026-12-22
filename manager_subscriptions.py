@@ -205,7 +205,7 @@ class SubscriptionController:
                     preferred[ident] = entry[0]
         return preferred
 
-    def _plan(self, requested=None, *, manual=False):
+    def _plan(self, requested=None, *, manual=False, multiplayer=False):
         # Capture all mutable local inputs before background planning.
         snapshot = deepcopy(self.app.store.state)
         packages = deepcopy(self.app.store.packages)
@@ -217,7 +217,8 @@ class SubscriptionController:
             scan_warnings = []
             candidates = {}
             if requested is not None:
-                roots = [requested]
+                roots = list(requested) if isinstance(requested, (list, tuple)) else [requested]
+                candidates.update((item["id"], item) for item in roots)
             else:
                 for ident, row in intents["mods"].items():
                     if not (row["direct"] or row["required_by"] or row.get("subscribed") or row.get("_awaiting_topology")):
@@ -273,7 +274,7 @@ class SubscriptionController:
             # Keep the existing exact-reference subscription lookup behavior.
             plan = plan_subscription(roots, lookup, preferred={**preferred, **candidates},
                                      lookup_rule=lookup_rule, typed_preferred={**preferred, **candidates},
-                                     game_id=self.app.store.game_id)
+                                     game_id=self.app.store.game_id, multiplayer=multiplayer)
             plan["refresh_only"] = requested is None
             if requested is None:
                 for ident, candidate in candidates.items():
@@ -290,6 +291,12 @@ class SubscriptionController:
         return work, profile_snapshot(snapshot)
 
     def subscribe_mod(self, item, owner=None, completed=None):
+        return self._subscribe([item], owner, completed)
+
+    def subscribe_map_requirements(self, items, owner=None, completed=None):
+        return self._subscribe(items, owner, completed, multiplayer=True)
+
+    def _subscribe(self, items, owner, completed, *, multiplayer=False):
         if self.busy:
             self.notify(t("订阅任务进行中", "Subscription operation in progress"))
             return
@@ -301,7 +308,7 @@ class SubscriptionController:
         profile = self.app.store.state["selected"]
         self.notify(t("正在检查订阅前置…", "Checking subscription dependencies…"))
         try:
-            work, expected = self._plan(deepcopy(item))
+            work, expected = self._plan(deepcopy(items), multiplayer=multiplayer)
         except Exception as exc:
             self._failed(str(exc), token)
             return
@@ -310,8 +317,9 @@ class SubscriptionController:
             if not self._valid(token, workspace):
                 return
             try:
+                roots = set(plan["roots"])
                 new_dependencies = [ident for ident in plan["packages"]
-                                    if ident != item["id"] and item["id"] in plan["required_by"].get(ident, ())
+                                    if ident not in roots and roots.intersection(plan["required_by"].get(ident, ()))
                                     and ident not in self.state.mods]
                 if new_dependencies:
                     rows = [f'{plan["packages"][ident].get("name", ident)}  {plan["packages"][ident]["version"]}'

@@ -118,8 +118,8 @@ class AccountsUI:
             return
         title = t("登录账号", "Sign in")
         name = simpledialog.askstring(title, t(
-            "输入名字。普通账号无需密码；同名用户共享配置，请勿填写私人信息。",
-            "Enter a name. Ordinary accounts have no password and share profiles with anyone using that name. Avoid private information."),
+            "输入名字。未设置密码的普通账号可免密登录，同名用户共享其配置；请勿填写私人信息。",
+            "Enter a name. Ordinary accounts without a password share profiles with anyone using that name. Avoid private information."),
             parent=self.app.root)
         if name is None:
             return

@@ -1,6 +1,6 @@
 """Exercise the manager's real HTTP loopback and exact account authorization."""
 from hashlib import sha256
-from http.client import HTTPConnection, IncompleteRead
+from http.client import HTTPConnection, IncompleteRead, RemoteDisconnected
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime, timezone, timedelta
 from ipaddress import ip_address
@@ -49,7 +49,9 @@ class Fixture(BaseHTTPRequestHandler):
         self.server.calls.append((self.command, self.path, self.headers.get("Authorization"),
                                   self.headers.get("X-CE2-Map-SHA256"), raw))
         if self.path == "/ce2/v1/accounts/map-author":
-            if self.command == "POST":
+            if self.server.author_status_missing:
+                self.reply(404, {"error": "not_found"})
+            elif self.command == "POST":
                 self.reply(200, self.server.enrollment)
             else:
                 self.reply(200, {"map_author": self.server.author, "password_set": self.server.password_set})
@@ -59,8 +61,24 @@ class Fixture(BaseHTTPRequestHandler):
                 self.server.entered.set()
                 self.server.wait.wait(5)
             self.reply(status, value)
+        elif self.server.success_override is not None:
+            self.reply(200, self.server.success_override)
         elif "/package/" in self.path:
-            self.reply(200, self.server.package, binary=True)
+            if self.server.package_wait and self.command == "GET":
+                self.send_response(200)
+                self.send_header("Content-Type", "application/octet-stream")
+                self.send_header("Content-Length", str(len(self.server.package)))
+                self.end_headers()
+                self.wfile.write(self.server.package[:65536])
+                self.wfile.flush()
+                self.server.entered.set()
+                self.server.package_wait.wait(5)
+                try:
+                    self.wfile.write(self.server.package[65536:])
+                except OSError:
+                    pass
+            else:
+                self.reply(200, self.server.package, binary=True)
         elif self.path.endswith("/upload"):
             self.reply(503, {"error": "map_format_unavailable"})
         elif self.path.endswith("/subscriptions"):
@@ -84,8 +102,11 @@ class MapBridgeTests(unittest.TestCase):
         self.upstream.calls = []
         self.upstream.author = True
         self.upstream.password_set = True
+        self.upstream.author_status_missing = False
         self.upstream.package = DATA
         self.upstream.error = self.upstream.wait = None
+        self.upstream.package_wait = None
+        self.upstream.success_override = None
         self.upstream.entered = threading.Event()
         key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
         name = x509.Name([x509.NameAttribute(NameOID.COMMON_NAME, "Synthetic map fixture")])
@@ -182,7 +203,8 @@ class MapBridgeTests(unittest.TestCase):
         self.assertEqual(self.upstream.calls[-1][2], "Bearer " + "a" * 64)
         self.assertEqual(self.result("GET", "/author/works/fixture")[0], 200)
         self.assertEqual(self.result("PATCH", "/author/works/fixture", {"expected_revision": 0, "listed": False})[0], 200)
-        self.accounts._save_session(self.session("b"))
+        other = AccountClient(self.service, self.root)
+        other._save_session(self.session("b"))
         call_count = len(self.upstream.calls)
         self.assertEqual(self.result("GET", "/subscriptions")[0], 401)
         self.assertFalse(json.loads(self.result("GET", "/status")[2])["signed_in"])
@@ -216,6 +238,27 @@ class MapBridgeTests(unittest.TestCase):
         with self.assertRaises(AccountError):
             _account({**ordinary, "map_author": "true"})
 
+    def test_anonymous_start_and_unavailable_author_service(self):
+        self.accounts.forget()
+        self.bridge.close()
+        directory = self.root / "anonymous"
+        directory.mkdir()
+        self.bridge = MapBridge(self.service, self.accounts, directory, self.opened.set)
+        self.bridge.start()
+        self.addCleanup(self.bridge.close)
+        self.assertFalse(json.loads(self.result("GET", "/status")[2])["signed_in"])
+        self.assertEqual(self.result("GET", "/subscriptions")[0], 401)
+        self.assertEqual(self.result("GET", "")[0], 200)
+        self.assertIsNone(self.upstream.calls[-1][2])
+        self.accounts._save_session(self.session("b"))
+        self.assertEqual(self.result("GET", "/subscriptions")[0], 401)
+        self.assertTrue(self.bridge.bind())
+        self.upstream.author_status_missing = True
+        self.assertFalse(json.loads(self.result("GET", "/status")[2])["map_author"])
+        self.assertEqual(json.loads(self.result("GET", "/author/works/fixture")[2])["error"],
+                         "map_author_unavailable")
+        self.assertEqual(self.result("GET", "/subscriptions")[0], 200)
+
     def test_stale_server_error_and_password_change(self):
         self.upstream.error = (403, {"error": "map_not_owned"})
         self.assertEqual(self.result("GET", "/author/works/fixture")[0], 403)
@@ -223,19 +266,35 @@ class MapBridgeTests(unittest.TestCase):
         self.upstream.error = (403, {"error": "password_change_required"})
         self.upstream.wait = threading.Event()
         received = []
-        worker = threading.Thread(target=lambda: received.append(self.result("GET", "/subscriptions")))
+
+        def waiting():
+            try:
+                received.append(self.result("GET", "/subscriptions")[0])
+            except (RemoteDisconnected, ConnectionResetError, OSError):
+                received.append("cancelled")
+
+        worker = threading.Thread(target=waiting)
         worker.start()
         self.assertTrue(self.upstream.entered.wait(5))
         self.accounts._save_session(self.session("b"))
         self.bridge.bind()
         self.upstream.wait.set()
         worker.join(5)
-        self.assertEqual(received[0][0], 401)
+        self.assertIn(received[0], (401, "cancelled"))
         self.assertFalse(self.accounts.current_account.get("password_change_required"))
         self.upstream.wait = None
         self.assertEqual(self.result("GET", "/subscriptions")[0], 403)
         self.assertTrue(self.accounts.current_account["password_change_required"])
         self.assertEqual(AccountClient(self.service, self.root).headers_for(self.service), {})
+
+    def test_upstream_projection_and_error_codes_are_bounded(self):
+        self.upstream.success_override = {"total": {"session_token": "synthetic-secret"}}
+        self.assertEqual(self.result("GET", "")[0], 502)
+        self.upstream.success_override = {"description": "a" * 64}
+        self.assertEqual(self.result("GET", "/subscriptions")[0], 502)
+        self.upstream.success_override = None
+        self.upstream.error = (500, {"error": "internal_secret_identifier"})
+        self.assertEqual(json.loads(self.result("GET", "/subscriptions")[2]), {"error": "map_request_failed"})
 
     def test_package_and_upload(self):
         status, headers, raw = self.result("HEAD", "/package/" + SHA)
@@ -262,6 +321,30 @@ class MapBridgeTests(unittest.TestCase):
         self.addCleanup(self.bridge.close)
         self.assertNotEqual(old, self.bridge.token)
         self.assertEqual(self.request("GET", "", token=old)[0], 403)
+
+    def test_cross_instance_change_interrupts_private_download(self):
+        self.upstream.package_wait = threading.Event()
+        self.addCleanup(self.upstream.package_wait.set)
+        results = []
+
+        def download():
+            try:
+                results.append(self.result("GET", "/author/package/" + SHA)[2])
+            except (IncompleteRead, RemoteDisconnected, OSError):
+                results.append("cancelled")
+
+        worker = threading.Thread(target=download)
+        worker.start()
+        self.assertTrue(self.upstream.entered.wait(5))
+        other = AccountClient(self.service, self.root)
+        other._save_session(self.session("b"))
+        self.bridge.cancel_stale_transfers()
+        worker.join(2)
+        self.assertEqual(results, ["cancelled"])
+        deadline = time.monotonic() + 2
+        while self.bridge._transfers and time.monotonic() < deadline:
+            time.sleep(.02)
+        self.assertFalse(self.bridge._transfers)
 
 
 if __name__ == "__main__":

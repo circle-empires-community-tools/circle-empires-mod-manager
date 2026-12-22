@@ -19,6 +19,7 @@ from ce2_webrtc import RTCConfiguration, RTCIceServer, RTCPeerConnection, RTCSes
 from ce2_webrtc.exceptions import InvalidStateError, OperationError
 
 from core import Service
+from map_requirements import parse_requirements
 from wire import MAX_DATA, TunnelCipher
 
 API = "/ce2/v1"
@@ -401,12 +402,15 @@ class PeerLease:
 
 class Agent:
     def __init__(self, base, journal, on_diagnostics=lambda: None, on_network_summary=lambda _: None,
-                 *, telemetry_version=None, telemetry_inventory=lambda: None):
+                 *, telemetry_version=None, telemetry_inventory=lambda: None, on_map_requirements=None):
         service = Service(base)
         self.base, self.ssl = service.base, service.ssl
         self.journal = journal
         self.on_diagnostics = on_diagnostics
         self.on_network_summary = on_network_summary
+        self.on_map_requirements = on_map_requirements
+        self.map_request_at = None
+        self.local_host = None
         self.token = secrets.token_hex(32)
         self.thread = None
         self.loop = None
@@ -484,6 +488,7 @@ class Agent:
         site = web.TCPSite(self.local_runner, "127.0.0.1", 0)
         await site.start()
         port = site._server.sockets[0].getsockname()[1]
+        self.local_host = f"127.0.0.1:{port}"
         return {"url": f"http://127.0.0.1:{port}", "token": self.token}
 
     async def close_local(self):
@@ -566,12 +571,19 @@ class Agent:
     async def action(self, request):
         self.auth(request)
         try:
-            data = await request.json()
-        except (ValueError, TypeError):
+            # One explicit map subscription may contain the full 128-entry map
+            # requirement set. The prior limit still applies to all other actions.
+            raw = await request.clone(client_max_size=48 * 1024).read()
+            data = json.loads(raw.decode("utf-8"))
+        except (ValueError, TypeError, UnicodeError, RecursionError):
             return self.reply(False, message=tr('联机操作无效'))
         if not isinstance(data, dict):
             return self.reply(False, message=tr('联机操作无效'))
         action = data.get("action")
+        if action == "map_required_mods":
+            return await self.map_requirements(request, raw)
+        if len(raw) > 8192:
+            raise web.HTTPRequestEntityTooLarge(max_size=8192, actual_size=len(raw))
         if action == "event":
             if isinstance(data.get("code"), str):
                 self.journal.record(data["code"], self.room.get("mode") if self.room else "lan")
@@ -615,6 +627,23 @@ class Agent:
                 await self.stop_room()
                 return self.reply(False, message=message_for(issue_from(exc), "signaling"))
             return self.reply(message=tr('联机房间已创建'))
+
+    async def map_requirements(self, request, raw):
+        if (self.closing or self.on_map_requirements is None
+                or request.headers.getall("Authorization", []) != ["Bearer " + self.token]
+                or request.headers.getall("Host", []) != [self.local_host]
+                or request.headers.getall("Origin", []) or request.headers.getall("Cookie", [])):
+            raise web.HTTPForbidden()
+        try:
+            requirements = parse_requirements(raw)
+        except (ValueError, TypeError, UnicodeError, RecursionError):
+            return self.reply(False, error="invalid_map_requirements")
+        now = asyncio.get_running_loop().time()
+        if self.map_request_at is not None and now - self.map_request_at < 2:
+            return self.reply(False, error="map_requirements_busy")
+        self.map_request_at = now
+        self.on_map_requirements(requirements)
+        return web.json_response({"ok": True, "queued": True}, status=202)
 
     def busy(self):
         return self.closing or self.stopping or self.room is not None or self.join_task is not None

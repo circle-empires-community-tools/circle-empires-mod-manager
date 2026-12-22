@@ -1,5 +1,6 @@
 """Per-run, loopback-only CE2 map service. No official credentials cross this boundary."""
 from dataclasses import dataclass
+from contextlib import contextmanager
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -14,15 +15,29 @@ from urllib.request import Request
 
 from account_client import AccountError
 from core import put_json
+from map_requirements import MAP_MOD
 
 
-MAP_MOD = "cn.ziqi.ce2.maps"
 LOCAL_PREFIX = "/maps/v1"
 REMOTE_PREFIX = "/ce2/v1/games/ce2/maps"
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 MAP_ID = re.compile(r"[a-z0-9][a-z0-9._-]{0,99}\Z")
 VERSION = re.compile(r"(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\.(0|[1-9][0-9]{0,3})\Z")
-ERROR_CODE = re.compile(r"[a-z][a-z0-9_]{0,79}\Z")
+MAP_ERRORS = frozenset({
+    "account_required", "session_required", "invalid_session", "password_change_required",
+    "map_author_required", "permission_denied", "rate_limited", "request_too_large",
+    "invalid_fields", "invalid_json", "invalid_kind", "invalid_listed", "invalid_map_data",
+    "invalid_map_format", "invalid_map_id", "invalid_map_query", "invalid_map_sha256",
+    "invalid_metadata_patch", "invalid_page", "invalid_report_reason", "invalid_requirements",
+    "invalid_revision", "invalid_sha256", "invalid_size", "invalid_subscription",
+    "invalid_subscription_reference", "invalid_version", "invalid_format_version", "invalid_game_build",
+    "invalid_name", "invalid_description", "fixed_version_required", "game_id_mismatch",
+    "map_budget_unconfigured", "map_data_changed", "map_format_unavailable", "map_not_found",
+    "map_not_owned", "map_owner_required", "map_schema_mismatch", "map_sha256_mismatch",
+    "map_storage_full", "map_version_mismatch", "maps_not_enabled", "report_capacity",
+    "revision_conflict", "sha_conflict", "subscription_capacity", "unknown_game_id", "upload_busy",
+    "version_conflict", "version_not_increasing",
+})
 JSON_LIMIT = 4 * 1024 * 1024  # Backend pages contain up to 100 bounded map records.
 BODY_LIMIT = 8192
 CHUNK = 64 * 1024
@@ -165,8 +180,9 @@ def validate_body(kind, raw):
             if (not _map_id(value["map_id"]) or not _revision(value["expected_revision"])
                     or type(value["subscribed"]) is not bool
                     or ("auto_update" in value and type(value["auto_update"]) is not bool)
-                    or ("version" in value and not _matches(VERSION, value["version"]))
-                    or ("sha256" in value and not _matches(SHA, value["sha256"]))):
+                    or (value.get("version") is not None and not _matches(VERSION, value["version"]))
+                    or (value.get("sha256") is not None and not _matches(SHA, value["sha256"]))
+                    or (value.get("version") is None) != (value.get("sha256") is None)):
                 raise ValueError("invalid subscription")
         elif kind == "report":
             _fields(value, ("reason",))
@@ -195,7 +211,27 @@ def _strip_private(value):
 def _project(value):
     if not isinstance(value, dict):
         raise MapError(502, "map_response_invalid")
-    result = {key: _strip_private(item) for key, item in value.items() if key in RECORD_FIELDS}
+    result = {}
+    booleans = {"listed", "subscribed", "auto_update", "created"}
+    integers = {"size", "metadata_revision", "revision"}
+    times = {"published_at", "created_at", "updated_at"}
+    for key in RECORD_FIELDS.intersection(value):
+        item = value[key]
+        if key == "requirements":
+            valid = isinstance(item, list)
+        elif key in booleans:
+            valid = type(item) is bool
+        elif key in integers:
+            valid = type(item) is int and 0 <= item < 2**63
+        elif key in times:
+            valid = type(item) in (int, float) and 0 <= item < 2**53
+        elif key in ("sha256", "version") and item is None:
+            valid = True  # Auto-update subscriptions need not store an exact revision.
+        else:
+            valid = isinstance(item, str)
+        if not valid:
+            raise MapError(502, "map_response_invalid")
+        result[key] = _strip_private(item)
     for key in ("maps", "versions", "subscriptions"):
         if key in value:
             if not isinstance(value[key], list):
@@ -203,6 +239,8 @@ def _project(value):
             result[key] = [_project(item) for item in value[key]]
     for key in ("total", "offset", "limit"):
         if key in value:
+            if type(value[key]) is not int or not 0 <= value[key] < 2**63:
+                raise MapError(502, "map_response_invalid")
             result[key] = value[key]
     if "game_id" in result and result["game_id"] != "ce2":
         raise MapError(502, "map_response_invalid")
@@ -213,6 +251,56 @@ def _project(value):
 class Binding:
     account_id: str
     headers: dict
+
+
+class Transfer:
+    def __init__(self, connection, binding):
+        self.connection, self.binding = connection, binding
+        self.cancelled = threading.Event()
+        self.lock = threading.Lock()
+        self.response = None
+        self.deadline = time.monotonic() + TRANSFER_SECONDS
+        self.timer = threading.Timer(TRANSFER_SECONDS, self.interrupt)
+        self.timer.daemon = True
+
+    @staticmethod
+    def _shutdown(connection):
+        if connection is not None:
+            try:
+                connection.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+
+    def attach(self, response):
+        with self.lock:
+            if self.cancelled.is_set():
+                raise MapError(401, "invalid_session")
+            self.response = response
+
+    def interrupt(self):
+        with self.lock:
+            self.cancelled.set()
+            self._shutdown(self.connection)
+            # urllib's HTTPResponse owns a buffered stream on the HTTPS socket.
+            # Interrupt an active blocked read without waiting for its buffer lock.
+            stream = getattr(self.response, "fp", None)
+            upstream = getattr(getattr(stream, "raw", None), "_sock", None)
+            if isinstance(upstream, socket.socket):
+                self._shutdown(upstream)
+                # A socket makefile keeps an IO reference after close(). Detach
+                # and dispose this request-owned handle to wake a blocked TLS
+                # read on Windows even when that reference is still alive.
+                try:
+                    handle = upstream.detach()
+                    if handle != -1:
+                        socket.close(handle)
+                except OSError:
+                    pass
+
+    def finish(self):
+        self.timer.cancel()
+        with self.lock:
+            self.response = None
 
 
 class _FixedBody:
@@ -292,6 +380,7 @@ class MapBridge:
         self._lock = threading.RLock()
         self._closed = threading.Event()
         self._binding = None
+        self._transfers = set()
         self.server = None
         self.thread = None
         self.bind()
@@ -315,6 +404,9 @@ class MapBridge:
             self._closed.set()
             self._binding = None
             server = self.server
+            transfers = tuple(self._transfers)
+        for transfer in transfers:
+            transfer.interrupt()
         try:
             self.descriptor.unlink(missing_ok=True)
         finally:
@@ -332,7 +424,33 @@ class MapBridge:
             if expected_headers is not None and headers != expected_headers:
                 return False
             self._binding = Binding(account["account_id"], headers) if account else None
-            return bool(self._binding)
+            bound = bool(self._binding)
+        self.cancel_stale_transfers()
+        return bound
+
+    def cancel_stale_transfers(self):
+        with self._lock:
+            transfers = tuple(self._transfers)
+        for transfer in transfers:
+            if transfer.binding is not None:
+                try:
+                    self._identity(transfer.binding)
+                except MapError:
+                    transfer.interrupt()
+
+    @contextmanager
+    def transfer(self, connection, binding):
+        active = Transfer(connection, binding)
+        with self._lock:
+            self.assert_active(binding, active.deadline)
+            self._transfers.add(active)
+        active.timer.start()
+        try:
+            yield active
+        finally:
+            active.finish()
+            with self._lock:
+                self._transfers.discard(active)
 
     def _identity(self, binding):
         if self._closed.is_set():
@@ -401,11 +519,12 @@ class MapBridge:
                 raise MapError(403, "password_change_required")
             raise MapError(401, "session_required")
         self._identity(binding)
-        if access == "author":
-            status, account = self._author(binding)
-            if not status["map_author"] or not account.get("map_author"):
-                raise MapError(403, "map_author_required")
         return binding
+
+    def require_author(self, binding):
+        status, account = self._author(binding)
+        if not status["map_author"] or not account.get("map_author"):
+            raise MapError(403, "map_author_required")
 
     def assert_active(self, binding, deadline):
         if self._closed.is_set():
@@ -415,13 +534,15 @@ class MapBridge:
         if binding is not None:
             self._identity(binding)
 
-    def upstream(self, handler, route, query, binding, data, headers):
+    def upstream(self, handler, route, query, active, data, headers):
         if not self.service.base:
             raise MapError(503, "map_service_unavailable")
-        deadline = time.monotonic() + TRANSFER_SECONDS
+        binding = active.binding
 
         def check():
-            self.assert_active(binding, deadline)
+            if active.cancelled.is_set():
+                raise MapError(401, "invalid_session")
+            self.assert_active(binding, active.deadline)
 
         if route.body == "upload":
             data = _FixedBody(handler.rfile, int(headers["Content-Length"]), check)
@@ -436,42 +557,54 @@ class MapBridge:
         try:
             check()
             with self.service.opener.open(request, timeout=25) as response:
+                active.attach(response)
                 check()
                 if route.kind == "package":
                     self._package(handler, route, response, check)
                 else:
                     value = _project(self._response_json(response))
                     check()
+                    self._check_projection(value, binding)
                     handler.send_json(response.status, value)
         except HTTPError as error:
             with error:
+                active.attach(error)
+                check()
                 try:
                     value = self._response_json(error)
                 except MapError:
                     value = {}
                 code = value.get("error")
-                code = code if _matches(ERROR_CODE, code) else "map_request_failed"
+                if not isinstance(code, str) or code not in MAP_ERRORS:
+                    code = "invalid_session" if binding and error.code == 401 else "map_request_failed"
                 if binding:
                     with self._lock:
-                        if binding is not self._binding:
-                            raise MapError(401, "invalid_session") from None
-                    if error.code == 401:
-                        self.accounts.reject_headers(self.service, binding.headers)
-                    elif error.code == 403 and code == "password_change_required":
-                        self.accounts.require_password_change_for(self.service, binding.headers)
+                        self._identity(binding)
+                        if error.code == 401:
+                            self.accounts.reject_headers(self.service, binding.headers)
+                        elif error.code == 403 and code == "password_change_required":
+                            self.accounts.require_password_change_for(self.service, binding.headers)
                 if not 400 <= error.code <= 599:
                     raise MapError(502, "map_response_invalid") from None
                 if binding and not (error.code == 401 or error.code == 403 and code == "password_change_required"):
                     check()
                 payload = {"error": code}
-                if code == "revision_conflict" and isinstance(value.get("current"), dict):
-                    payload["current"] = _project(value["current"])
+                if code == "revision_conflict" and "current" in value:
+                    payload["current"] = _project(value["current"]) if value["current"] is not None else None
+                self._check_projection(payload, binding)
                 handler.send_json(error.code, payload)
         except OSError:
             if not handler.responded:
                 check()
                 raise MapError(503, "map_service_unavailable") from None
             raise
+
+    @staticmethod
+    def _check_projection(value, binding):
+        if binding is not None:
+            serialized = json.dumps(value, ensure_ascii=False, allow_nan=False)
+            if binding.headers["Authorization"][7:] in serialized:
+                raise MapError(502, "map_response_invalid")
 
     @staticmethod
     def _response_json(response):
@@ -597,19 +730,22 @@ class _Handler(BaseHTTPRequestHandler):
                 if not 0 < length <= BODY_LIMIT:
                     raise MapError(413 if length > BODY_LIMIT else 400, "map_request_invalid")
             binding = bridge.authorization(route.access)
-            if route.body and route.body != "upload":
-                raw = self.rfile.read(length)
-                if len(raw) != length:
-                    raise MapError(400, "map_body_incomplete")
-                data = validate_body(route.body, raw)
-                headers["Content-Type"] = "application/json"
-            if route.kind == "status":
-                self.send_json(200, bridge.status())
-            elif route.kind == "open":
-                bridge.open_account()
-                self.send_json(202, {"opened": True})
-            else:
-                bridge.upstream(self, route, query, binding, data, headers)
+            with bridge.transfer(self.connection, binding) as active:
+                if route.body and route.body != "upload":
+                    raw = self.rfile.read(length)
+                    if len(raw) != length:
+                        raise MapError(400, "map_body_incomplete")
+                    data = validate_body(route.body, raw)
+                    headers["Content-Type"] = "application/json"
+                if route.kind == "status":
+                    self.send_json(200, bridge.status())
+                elif route.kind == "open":
+                    bridge.open_account()
+                    self.send_json(202, {"opened": True})
+                else:
+                    if route.access == "author":
+                        bridge.require_author(binding)
+                    bridge.upstream(self, route, query, active, data, headers)
         except MapError as error:
             if not self.responded:
                 self.send_json(error.status, {"error": error.code})
