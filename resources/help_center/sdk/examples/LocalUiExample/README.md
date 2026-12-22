@@ -1,8 +1,8 @@
 # 本地 UI 示例 / Local UI example
 
-Framework API v1 示例，署名 ZiQi_Star。打包时使用本地加载范围，并声明框架 0.1.0 前置。在对局中用 F10 开关窗口。“写入本地提示”按钮会写一条本地日志。切换语言会刷新按钮。框架报告 F10 已被占用时，本示例保留现有绑定并写日志。
+Framework API v1 示例，署名 ZiQi_Star。打包时使用本地加载范围，并声明 Mod 基础框架 0.1.5 前置。在对局中用 F10 开关窗口。“写入本地提示”按钮会写一条本地日志。切换语言会刷新按钮。框架报告 F10 已被占用时，本示例保留现有绑定并写日志。
 
-Framework API v1 example by ZiQi_Star. Use local load scope and declare Framework 0.1.4 as a dependency when packaging. In a match, F10 toggles the window. The message button writes to the local log. Language changes refresh the captions. If the Framework reports a conflict, the example logs it and preserves existing bindings.
+Framework API v1 example by ZiQi_Star. Use local load scope and declare Mod Framework 0.1.5 as a dependency when packaging. In a match, F10 toggles the window. The message button writes to the local log. Language changes refresh the captions. If the Framework reports a conflict, the example logs it and preserves existing bindings.
 
 使用 SDK 导出的 Framework API DLL。BepInEx 和 Unity 引用取自受支持的本地开发环境。发行包只包含本示例 DLL 和包声明。
 

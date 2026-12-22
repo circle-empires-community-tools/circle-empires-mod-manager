@@ -1,6 +1,6 @@
 # Framework 公共 API v1 / Framework public API v1
 
-状态：Framework API v1 已发布。Framework 包 `cn.ziqi.ce2.framework@0.1.4`，加载范围 local。SDK `CE2.Framework.Api.dll` 目标 netstandard2.1，命名空间 `ZiQi.CE2.Framework`。包版本、API 版本、Online 协议和单项能力版本分别管理。
+状态：Framework API v1 已发布。Mod 基础框架（Mod Framework）包 `cn.ziqi.ce2.framework@0.1.5`，加载范围 local。SDK `CE2.Framework.Api.dll` 目标 netstandard2.1，命名空间 `ZiQi.CE2.Framework`。包版本、API 版本、Online 协议和单项能力版本分别管理。
 
 Status: Framework API v1 is published. The API assembly ships with Framework as a support assembly. It uses only .NET types. Use a legally installed copy of the game and BepInEx to build plugin entry points. SDK export consists of public definitions, documentation, and examples.
 

@@ -8,7 +8,7 @@ from copy import deepcopy
 import json
 from pathlib import Path
 from dependency_rules import version_satisfies
-from i18n import get_language
+from i18n import get_language, tr
 from library_ops import _atomic_json
 from package_format import LOADER_DEP, ONLINE, version
 
@@ -110,6 +110,8 @@ class SubscriptionState:
 
 
 def reference(meta):
+    if not meta.get("author") or not (meta.get("package_name") or meta.get("name")):
+        return None
     return f'{meta["author"]}-{meta.get("package_name") or meta["name"]}-{meta["version"]}'
 
 
@@ -238,6 +240,8 @@ def apply_plan(store, plan, expected, *, initial_profile=None, allowed_ids=None,
         if name == initial_profile:
             relevant_roots.update(plan["roots"])
         for ident, meta in plan["packages"].items():
+            if meta.get("game_id", "ce2") != getattr(store, "game_id", "ce2"):
+                raise ValueError(tr("服务返回了另一款游戏的 Mod"))
             if (name, ident) in protected and name != initial_profile:
                 continue
             if allowed_ids is not None and ident not in allowed_ids:

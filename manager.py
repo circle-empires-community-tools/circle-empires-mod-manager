@@ -8,6 +8,7 @@ from pathlib import Path
 from queue import Empty, Queue
 import re
 import secrets
+import subprocess
 import sys
 import threading
 import time
@@ -27,7 +28,7 @@ from manager_sync import ManagerSync
 from help_center import HelpCatalog, open_help
 import app_update
 import signed_release
-from core import (CAPACITY, EXPERIENCE, GAME_BUILD, GAME_HASH, ONLINE, ROOT, RESOURCE, BOOTSTRAP_ROOT, Service, Store, atomic,
+from core import (ACTIVE_GAME, GLOBAL_ROOT, CAPACITY, EXPERIENCE, GAME_BUILD, GAME_HASH, ONLINE, ROOT, RESOURCE, BOOTSTRAP_ROOT, Service, Store, atomic,
                   bootstrap, game_identity, game_pids, launch_game, package_meta, put_json, read_json, service_base, stage,
                   steam_game, version)
 from diagnostics import HEX, Journal, project, path_failure_fields
@@ -48,7 +49,14 @@ EXIT_CODE_GRACE = 1.5
 
 
 def author_label(mod_id, author):
-    return DEVELOPER if mod_id in OFFICIAL_MODS and author == "Ziqi" else author
+    if ACTIVE_GAME == "ce2" and mod_id in OFFICIAL_MODS and author == "Ziqi":
+        return DEVELOPER
+    return author or shop_t("待核实", "Unverified")
+
+
+def game_labels():
+    return {"ce2": shop_t("环形帝国2", "Circle Empires 2"),
+            "rivals": shop_t("环形帝国：竞争者", "Circle Empires Rivals")}
 
 
 class Manager:
@@ -60,7 +68,7 @@ class Manager:
         self._account_identity = None
         self._download_waiters = {}
         self.probe = probe
-        self.settings_path = ROOT / "application-settings.json"
+        self.settings_path = GLOBAL_ROOT / "application-settings.json"
         try:
             saved = read_json(self.settings_path)
         except (OSError, ValueError):
@@ -78,7 +86,7 @@ class Manager:
         self.release_mirror_error = None
         if not probe:
             try:
-                self.release_mirror = signed_release.MirrorChannel.configured(ROOT)
+                self.release_mirror = signed_release.MirrorChannel.configured(GLOBAL_ROOT)
             except (OSError, ValueError) as error:
                 self.release_mirror_error = str(error)
         self.shop_admin = None
@@ -90,7 +98,7 @@ class Manager:
                 del os.environ["CE2_SHOP_ADMIN_TOKEN"]
             except KeyError:
                 pass
-        self.accounts = AccountClient(self.service, self.store.root)
+        self.accounts = AccountClient(self.service, GLOBAL_ROOT)
         self.account_ui = AccountsUI(self)
         self.sync = None
         self.events = Queue()
@@ -109,7 +117,7 @@ class Manager:
         self.message_unread = 0
         self.message_count_busy = False
         self.message_count_checked = 0.0
-        self.publisher_keys_path = ROOT / "publisher-keys.json"
+        self.publisher_keys_path = GLOBAL_ROOT / "publisher-keys.json"
         self.mod_update_busy = set()
         self.mod_downloads = set()
         self.library_epochs = {}
@@ -123,9 +131,9 @@ class Manager:
         self.state = tk.StringVar(value=tr("选择配置档，或直接启动原版游戏。"))
         self.update = tk.StringVar(value=self.game_version_text())
         self.profile = tk.StringVar(value=self.store.state["selected"])
-        self.root.title(tr("环形帝国2 Mod 管理器"))
+        self.root.title(shop_t("环形帝国 Mod 管理器", "Circle Empires Mod Manager"))
         self.root.iconbitmap(str(RESOURCE / "game.ico"))
-        self.window_layout_path = ROOT / ("admin-window-layout.json" if ADMIN_BUILD else "window-layout.json")
+        self.window_layout_path = GLOBAL_ROOT / ("admin-window-layout.json" if ADMIN_BUILD else "window-layout.json")
         self.keep_window_layout = not probe and os.environ.get("CE2_TEST_HIDDEN") != "1"
         try:
             saved_layout = read_json(self.window_layout_path) if self.keep_window_layout else None
@@ -156,13 +164,21 @@ class Manager:
         masthead = tk.Frame(shell, bg=HERO, highlightbackground=BORDER, highlightthickness=1)
         masthead.grid(row=0, column=0, sticky="ew", pady=(0, 13))
         masthead.columnconfigure(0, weight=1)
-        heading = label(masthead, tr("环形帝国2 Mod 管理器"), background=HERO, size=18, bold=True)
+        heading = label(masthead, shop_t("环形帝国 Mod 管理器", "Circle Empires Mod Manager"), background=HERO, size=18, bold=True)
         heading.grid(row=0, column=0, sticky="w", padx=15, pady=(10, 0))
         self.launch_summary = tk.StringVar()
         subtitle = label(masthead, textvariable=self.launch_summary, color=MUTED, background=HERO,
                          size=9, justify="left")
-        subtitle.grid(row=1, column=0, columnspan=2, sticky="ew", padx=15, pady=(3, 10))
+        subtitle.grid(row=1, column=0, sticky="ew", padx=15, pady=(3, 10))
         subtitle.bind("<Configure>", lambda event: subtitle.configure(wraplength=max(100, event.width - 4)))
+        selector = tk.Frame(masthead, bg=HERO)
+        selector.grid(row=1, column=1, sticky="e", padx=12, pady=(3, 10))
+        label(selector, shop_t("当前游戏", "Game"), background=HERO, color=MUTED).pack(side="left", padx=(0, 6))
+        self.game_choice = tk.StringVar(value=game_labels()[ACTIVE_GAME])
+        picker = ttk.Combobox(selector, textvariable=self.game_choice, values=tuple(game_labels().values()),
+                              state="readonly", width=23)
+        picker.pack(side="left")
+        picker.bind("<<ComboboxSelected>>", lambda _: self.guard(self.switch_game)())
         tools = tk.Frame(masthead, bg=HERO)
         tools.grid(row=0, column=1, sticky="e", padx=12, pady=(10, 0))
 
@@ -222,7 +238,8 @@ class Manager:
             side="right", padx=(0, 8))
 
     def open_about(self):
-        messagebox.showinfo(tr("关于"), tr('环形帝国2 Mod 管理器 v{value0}\n开发者 {value1}', value0=VERSION, value1=DEVELOPER)
+        messagebox.showinfo(tr("关于"), shop_t("环形帝国 Mod 管理器", "Circle Empires Mod Manager") + f" v{VERSION}\n" +
+                            shop_t("开发者 ", "Developer ") + DEVELOPER
                             + "\n\n" + tr("备用支持邮箱：colsuaustyn099@gmail.com"), parent=self.root)
 
     def open_settings(self):
@@ -242,8 +259,10 @@ class Manager:
         choices = ttk.Combobox(content, textvariable=language, state="readonly", values=("简体中文", "English"), width=20)
         choices.grid(row=1, column=0, sticky="w", padx=12, pady=(0, 16))
         auto = tk.BooleanVar(master=window, value=self.preferences["automatic_diagnostics"])
-        ttk.Checkbutton(content, text=tr("自动上传诊断（默认开启）"), variable=auto).grid(
-            row=2, column=0, sticky="w", padx=12, pady=(0, 8))
+        auto_check = ttk.Checkbutton(content, text=tr("自动上传诊断（默认开启）"), variable=auto)
+        if ACTIVE_GAME != "ce2":
+            auto_check.configure(text=shop_t("Rivals 仅使用手动诊断", "Rivals uses manual diagnostics only"), state="disabled")
+        auto_check.grid(row=2, column=0, sticky="w", padx=12, pady=(0, 8))
         text = tr("诊断用于排查加载和联机故障，由 ZiQi_Star 的社区支持服务接收。"
                   "自动上传仅在启用联机服务的启动中发送版本、随机会话标识和白名单故障事件。"
                   "关闭后停止排队和重试，不影响联机；已经发出的请求可能完成。"
@@ -316,7 +335,7 @@ class Manager:
             put_json(self.settings_path, settings)
             self.preferences = settings
             if self.journal:
-                online = self.session is not None and ONLINE in self.session["expected"]
+                online = ACTIVE_GAME == "ce2" and self.session is not None and ONLINE in self.session["expected"]
                 self.journal.set_automatic(online and settings["automatic_diagnostics"])
             changed = get_language() != settings["language"]
             set_language(settings["language"])
@@ -325,7 +344,7 @@ class Manager:
                 for child in self.root.winfo_children():
                     if not isinstance(child, tk.Toplevel):
                         child.destroy()
-                self.root.title(tr("环形帝国2 Mod 管理器"))
+                self.root.title(shop_t("环形帝国 Mod 管理器", "Circle Empires Mod Manager"))
                 self.update.set(self.game_version_text())
                 self.build_ui()
                 self.update_account_button()
@@ -343,7 +362,18 @@ class Manager:
         os.startfile(str(RESOURCE / "third_party_licenses"))
 
     def open_guide(self):
-        return open_help(self.root, RESOURCE, "player", get_language())
+        window = open_help(self.root, RESOURCE, "player", get_language())
+        if ACTIVE_GAME == "rivals":
+            self.select_help_document(window, f"player-rivals-{get_language()}")
+        return window
+
+    @staticmethod
+    def select_help_document(window, ident):
+        for index, document in enumerate(window.rows):
+            if document["id"] == ident:
+                window.tree.selection_set(str(index))
+                window.show_selected()
+                break
 
     @staticmethod
     def account_display_identity(account):
@@ -451,8 +481,10 @@ class Manager:
         self._poll_after = self.root.after(750, self.poll)
 
     def game_version_text(self):
-        return tr('管理器 {value0}   ·   游戏 {value1}', value0=VERSION,
-                  value1=self.installed_game_build or tr("其他版本"))
+        build = self.installed_game_build
+        if ACTIVE_GAME == "rivals" and not build:
+            build = shop_t("版本待核实", "Build unverified") if self.installed_game_hash else shop_t("未检测到游戏", "Game unavailable")
+        return tr('管理器 {value0}   ·   游戏 {value1}', value0=VERSION, value1=build or tr("其他版本"))
 
     def detect_game_identity(self):
         probe = self.game_probe = object()
@@ -508,8 +540,13 @@ class Manager:
         target = meta.get("game_sha256", GAME_HASH)
         declared = meta.get("game_build", GAME_BUILD)
         running = getattr(self, "installed_game_build", "")
-        if not running and self.installed_game_hash == GAME_HASH:
+        if ACTIVE_GAME == "ce2" and not running and self.installed_game_hash == GAME_HASH:
             running = GAME_BUILD
+        if ACTIVE_GAME == "rivals" and meta.get("source_format") == "rivals_mod_json":
+            warnings.append(shop_t("历史包使用组合指纹，原生构建与单个程序集 SHA 尚未核实。",
+                                   "Legacy package uses a composite fingerprint; native build and assembly SHA are unverified."))
+            warnings.append(tr("管理器允许继续启动。"))
+            return "\n".join(warnings)
         known_version_differs = bool(running and declared != running)
         if self.installed_game_hash and target != self.installed_game_hash and running == declared:
             warnings.append(tr('此 Mod 与本机都显示版本 {value0}。目标游戏文件的校验值与本机不同。', value0=running))
@@ -535,6 +572,8 @@ class Manager:
                        tr("适用于局域网以及联机服务的打洞和中继房间，含房主最多 8 人。"
                        "房主和客机均需启用本 Mod，地图也须容纳相应人数。")),
         }
+        if ACTIVE_GAME != "ce2":
+            descriptions = {}
         loaded = self.session["loaded"] if self.session else {}
         expected = self.session["expected"] if self.session else {}
         models = []
@@ -553,7 +592,7 @@ class Manager:
         enabled_ids = {meta["id"] for meta, _ in resolved}
         territory_id = "cn.ziqi.ce2.territory"
         enabled_nana = enabled_ids & {"nana.ce2.bigmap", "nana.ce2.bigmap.beta"}
-        if territory_id in enabled_ids and enabled_nana:
+        if ACTIVE_GAME == "ce2" and territory_id in enabled_ids and enabled_nana:
             warning = shop_t(
                 "当前配置同时启用了「梓奇的领地拓展」和 Nana 的大领地 Mod，地图生成规则可能冲突。"
                 "建议同一局只启用一套地图规则。",
@@ -579,11 +618,15 @@ class Manager:
             if receipt and receipt.get("version") == ver:
                 status = tr("已加载") if receipt.get("ready") else tr("加载失败")
             elif expected.get(mod_id) == ver:
-                status = tr("未加载") if self.session["receipt"] else tr("等待回执")
+                if ACTIVE_GAME == "rivals" and self.session.get("loader_seen"):
+                    status = shop_t("加载待核实", "Load unverified")
+                else:
+                    status = tr("未加载") if self.session["receipt"] else tr("等待回执")
             summary, details = descriptions.get(
                 mod_id, (meta["description"] or tr("作者未提供功能简介。"), meta["description"] or tr("作者未提供功能简介。")))
             author = author_label(mod_id, meta["author"])
-            details += tr('\n作者 {value0}  ·  目标游戏 {value1}  ·  Mod ID {value2}', value0=author, value1=meta['game_build'], value2=mod_id)
+            details += tr('\n作者 {value0}  ·  目标游戏 {value1}  ·  Mod ID {value2}', value0=author,
+                          value1=meta.get("game_build") or shop_t("待核实", "Unverified"), value2=mod_id)
             models.append(((mod_id, ver), meta["label"] if len(meta["label"]) <= 27 else meta["label"][:26] + "…", tr('v{value0} · 作者 {value1} · {value2}', value0=ver, value1=author[:24], value2=summary[:28]), details,
                            chosen.get(mod_id) == ver, status, self.warnings(meta, local)))
         self.mods.update_rows(models, self.guard(self.set_version), self.guard(self.check_mod_update),
@@ -771,7 +814,46 @@ class Manager:
     def workspace_identity(self):
         account = self.accounts.account
         return (self.sync.model.data.get("bound") if self.sync else None,
-                account["account_id"] if account else None, self._account_epoch)
+                account["account_id"] if account else None, self._account_epoch, ACTIVE_GAME)
+
+    def switch_game(self):
+        selected = next((ident for ident, title in game_labels().items() if title == self.game_choice.get()), ACTIVE_GAME)
+        if selected == ACTIVE_GAME:
+            return
+        try:
+            activity = self.game_activity(game_pids(), time.monotonic())
+            if activity != "idle" or self.agent or game_pids(all_games=True):
+                raise RuntimeError(shop_t("请先退出正在运行的游戏，再切换游戏。", "Close the running game before switching."))
+            workflow = getattr(self.catalog_window, "_upload_workflow", None)
+            maintenance = getattr(self, "maintenance_window", None)
+            if (self.update_busy or self.mod_downloads or self.active_library_downloads or self.mod_update_busy
+                    or self.report_busy or self.account_ui.busy or self.subscriptions.busy
+                    or self.sync is not None and self.sync.busy
+                    or workflow is not None and not workflow.finished
+                    or maintenance is not None and maintenance.busy):
+                raise RuntimeError(shop_t("当前操作尚在处理，请稍后切换游戏。", "Wait for the current operation before switching games."))
+            if self.sync is not None:
+                self.sync.capture()
+            self.save_window_layout()
+            path = GLOBAL_ROOT / "game-selection.json"
+            previous = path.read_bytes() if path.is_file() else None
+            put_json(path, {"game_id": selected})
+            command = [sys.executable]
+            if not getattr(sys, "frozen", False):
+                command.append(str(Path(__file__).resolve()))
+            command += ["--game-id", selected]
+            try:
+                subprocess.Popen(command, env=app_update.spawn_env())
+            except OSError:
+                if previous is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    atomic(path, previous)
+                raise
+            self.root.destroy()
+        except (RuntimeError, OSError, ValueError):
+            self.game_choice.set(game_labels()[ACTIVE_GAME])
+            raise
 
     def locate_game(self):
         override = self.store.state.get("steam_override", "")
@@ -807,7 +889,7 @@ class Manager:
         steam, game = self.locate_game()
         managed = not vanilla
         chosen = [] if vanilla else self.store.resolve()
-        online = any(meta["id"] == ONLINE for meta, _ in chosen)
+        online = ACTIVE_GAME == "ce2" and any(meta["id"] == ONLINE for meta, _ in chosen)
         directory = ROOT / "runs" / uuid4().hex
         directory.mkdir(parents=True)
         expected = {meta["id"]: meta["version"] for meta, _ in chosen}
@@ -852,7 +934,7 @@ class Manager:
             self.flush_auto()
             raise
         self.session = {"directory": directory, "start": time.monotonic(), "game_started": None, "managed": managed,
-                        "expected": expected, "loaded": {}, "receipt": False, "reported": False,
+                        "expected": expected, "loaded": {}, "receipt": False, "reported": False, "loader_seen": False,
                         "watch_pid": None, "watching_exit": False, "exit_code": None,
                         "absent_since": None, "waiting_notice": False, "log_offset": 0,
                         "loader_directory": getattr(process, "ce2_loader_session", directory)}
@@ -932,7 +1014,7 @@ class Manager:
     def monitor_runtime(self, session, now):
         try:
             runtime = session["directory"] / "runtime.json"
-            if session["managed"] and not session["receipt"] and runtime.is_file():
+            if ACTIVE_GAME == "ce2" and session["managed"] and not session["receipt"] and runtime.is_file():
                 mods = read_json(runtime)["mods"]
                 if not isinstance(mods, list) or any(not isinstance(mod, dict) or
                         not isinstance(mod.get("id"), str) or not isinstance(mod.get("version"), str)
@@ -968,6 +1050,14 @@ class Manager:
                     if boundary >= 0:
                         session["log_offset"] += boundary + 1
                 for line in chunk[:boundary + 1].decode("utf-8", "replace").splitlines():
+                    if ACTIVE_GAME == "rivals":
+                        if "Chainloader startup complete" in line and not session.get("loader_seen"):
+                            session["loader_seen"] = True
+                            session["reported"] = True
+                            self.state.set(shop_t("Rivals 加载器报告启动完成，单个 Mod 状态待核实。",
+                                                  "Rivals loader reports startup complete; individual Mod states are unverified."))
+                            self.refresh()
+                        continue
                     event = re.search(r"CE2_EVENT ([a-z_]+)(?: ([A-Za-z]+Exception))?", line)
                     if event:
                         self.journal.record(event[1], exception=event[2])
@@ -978,8 +1068,12 @@ class Manager:
         if (session["managed"] and not session["receipt"] and not session["reported"]
                 and now - session["game_started"] >= RUNTIME_RECEIPT_TIMEOUT):
             session["reported"] = True
-            self.journal.record("load_failed")
-            self.state.set(tr("游戏正在运行，但未收到运行回执。"))
+            if ACTIVE_GAME == "ce2":
+                self.journal.record("load_failed")
+                self.state.set(tr("游戏正在运行，但未收到运行回执。"))
+            else:
+                self.state.set(shop_t("Rivals 正在运行，未收到加载器完成日志，加载情况待核实。",
+                                      "Rivals is running; no loader completion log has been observed."))
 
     def save_recent_diagnostics(self):
         if self.journal:
@@ -1016,7 +1110,7 @@ class Manager:
         self.refresh()
 
     def flush_auto(self):
-        if not self.journal:
+        if ACTIVE_GAME != "ce2" or not self.journal:
             return
         journal = self.journal
         if journal.automatic and journal.pending and not self.report_busy and self.service.base:
@@ -1320,6 +1414,10 @@ class Manager:
         if ident in self.mod_update_busy:
             return
         package = self.store.packages.get((ident, installed_version))
+        if package and package[0].get("source_format") == "rivals_mod_json":
+            self.state.set(shop_t("历史包缺少可靠作者信息。请通过合法新包手动升级。",
+                                  "Legacy package authorship is unverified. Import an authorized new release manually."))
+            return
         name = package[0]["label"] if package else ident
         profile = self.store.state["selected"]
         workspace = self.workspace_identity()
@@ -1402,6 +1500,9 @@ class Manager:
     def download_mod(self, item, done, failure):
         if self._closing:
             return
+        if item.get("game_id", "ce2") != self.store.game_id:
+            failure(tr("服务返回了另一款游戏的 Mod"))
+            return
         sha = item["sha256"]
         existing = self.store.packages.get((item["id"], item["version"]))
         if existing and existing[0]["sha256"] == sha:
@@ -1458,6 +1559,8 @@ class Manager:
 
     def install_update(self, release):
         def check_idle():
+            if game_pids(all_games=True):
+                raise RuntimeError(tr("请先退出游戏和房间，再安装程序更新"))
             activity = self.game_activity(game_pids(), time.monotonic())
             if activity == "starting":
                 raise RuntimeError(tr("正在等待 Steam 启动游戏，程序更新已延后。"))
@@ -1467,12 +1570,12 @@ class Manager:
         check_idle()
         self.update_busy = True
         self.state.set(tr("正在下载并校验程序更新…"))
-        dest = ROOT / "downloads" / (release["sha256"] + ".exe")
+        dest = GLOBAL_ROOT / "downloads" / (release["sha256"] + ".exe")
         def ready(_):
             self.update_busy = False
             check_idle()
             self.save_window_layout()
-            self.state.set(app_update.prepare(dest, release, ROOT))
+            self.state.set(app_update.prepare(dest, release, GLOBAL_ROOT))
             self.root.destroy()
         def failed(message):
             self.update_busy = False
@@ -1505,7 +1608,10 @@ class Manager:
         return Path(__file__).with_name(bundled.name)
 
     def open_standard(self):
-        return open_help(self.root, RESOURCE, "developer", get_language())
+        window = open_help(self.root, RESOURCE, "developer", get_language())
+        if ACTIVE_GAME == "rivals":
+            self.select_help_document(window, f"developer-rivals-{get_language()}")
+        return window
 
     def upload_mod(self, window, notice, busy, completed):
         from manager_publishing import upload_mod
@@ -1722,7 +1828,7 @@ def main():
             destination = Path(sys.argv[2])
             if destination.suffix.casefold() != ".json":
                 return 2
-            public = AccountClient(Service(service_base()), ROOT).admin_device_public()
+            public = AccountClient(Service(service_base()), GLOBAL_ROOT).admin_device_public()
             payload = {key: public[key] for key in ("public_key", "device_id")}
             with destination.open("x", encoding="utf-8") as stream:
                 stream.write(json.dumps(payload, indent=2) + "\n")
@@ -1736,7 +1842,7 @@ def main():
         return 0
     if "--apply-app-update" in sys.argv:
         try:
-            set_language(read_json(ROOT / "application-settings.json").get("language", default_language()))
+            set_language(read_json(GLOBAL_ROOT / "application-settings.json").get("language", default_language()))
         except (OSError, ValueError, AttributeError):
             pass
         if ADMIN_BUILD:

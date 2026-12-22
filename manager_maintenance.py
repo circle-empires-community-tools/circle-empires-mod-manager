@@ -15,6 +15,7 @@ class MaintenanceWindow:
         self.state = None
         self.busy = False
         self.window = tk.Toplevel(app.root)
+        app.maintenance_window = self
         self.window.title(t("共同维护", "Shared maintenance"))
         self.window.configure(bg=BG, padx=16, pady=12)
         self.window.minsize(670, 400)

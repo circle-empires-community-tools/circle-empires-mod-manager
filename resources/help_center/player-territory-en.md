@@ -2,7 +2,9 @@
 
 ## Install and check versions
 
-Enable ZiQi’s Territory Expansion 0.1.0 and ZiQi’s Mod Framework 0.1.1 in the manager. That is enough for solo play. For an expanded multiplayer map, each participating client also needs ZiQi’s Online Service Mod 0.1.28 and the same Territory Expansion version. See [Loaded mods](player-loaded-en.md) for the actual versions. Open **Details** on your selected version under Installed Mods for its requirements, supported modes and limits. If Nana’s Big Map is also enabled, disable one of the map mods before starting.
+Enable ZiQi’s Territory Expansion 0.1.13 and Mod Framework 0.1.5 in the manager. That is enough for solo play. For an expanded multiplayer map, each participating client also needs Online Services 0.1.38 and the same Territory Expansion version. See [Loaded mods](player-loaded-en.md) for the actual versions. Open **Details** on your selected version under Installed Mods for its requirements, supported modes and limits. If Nana’s Big Map is also enabled, disable one of the map mods before starting.
+
+The historical gameplay examples below retain their original verification scope. Territory 0.1.13 has been verified with the above combination on 1.285 in a two-peer 4×6 opening and same-match recovery.
 
 ## Set up the map as host
 

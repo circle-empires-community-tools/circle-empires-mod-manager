@@ -1,8 +1,8 @@
 # 同步提供者示例 / Shared provider example
 
-共同指令示例，使用 Framework API v1、Framework 0.1.4 和 Online 0.1.37。开发者 ZiQi_Star。以玩家已安装的游戏及 BepInEx 为构建引用。发行示例只包含示例自身代码和资源。
+共同指令示例，使用 Framework API v1、Mod 基础框架 0.1.5 和联机服务 Mod 0.1.38。开发者 ZiQi_Star。以玩家已安装的游戏及 BepInEx 为构建引用。发行示例只包含示例自身代码和资源。
 
-Sample for Framework API v1 with Framework 0.1.4 and Online 0.1.37. Build with your own installed game and BepInEx. Reference assemblies are excluded from the sample's build output.
+Sample for Framework API v1 with Mod Framework 0.1.5 and Online Services 0.1.38. Build with your own installed game and BepInEx. Reference assemblies are excluded from the sample's build output.
 
 ```powershell
 dotnet build SharedProviderExample.csproj -p:FrameworkApiPath="<SDK>/CE2.Framework.Api.dll" -p:GameManaged="<Game>/Circle Empires 2_Data/Managed" -p:LoaderCore="<BepInEx>/core"

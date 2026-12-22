@@ -1,6 +1,6 @@
 # Online 开局前规则契约
 
-作者 ZiQi_Star。本页适用于商店正式 Online `0.1.37` 与 Framework `0.1.4`。Online 的必需 Framework 依赖声明为 `0.1.2 || 0.1.3 || 0.1.4`。API 仍为 v1；0.1.27 的公开接口均保留。
+作者 ZiQi_Star。本页适用于商店正式联机服务 Mod（Online）`0.1.38` 与 Mod 基础框架（Framework）`0.1.5`。Online 的必需 Framework 依赖声明为 `0.1.2 || 0.1.3 || 0.1.4 || 0.1.5`。API 仍为 v1；0.1.27 的公开接口均保留。
 
 ## 发现服务与登记
 

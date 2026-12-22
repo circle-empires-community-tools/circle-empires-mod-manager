@@ -653,7 +653,15 @@ class Service:
         return content
 
     def json(self, route, **kwargs):
-        return json.loads(self.request(route, **kwargs))
+        result = json.loads(self.request(route, **kwargs))
+        if isinstance(result, dict) and route.startswith(("/ce2/v1/shop/", "/ce2/v1/mods/",
+                                                         "/ce2/v1/games/")):
+            packages = result.get("packages")
+            if isinstance(packages, list):
+                for item in packages:
+                    if isinstance(item, dict) and item.get("game_id", "ce2") != self.game_id:
+                        raise ValueError(tr("服务返回了另一款游戏的 Mod"))
+        return result
 
     def download(self, route, destination, entry, limit=MAX_PACKAGE):
         size = entry.get("size")
@@ -743,6 +751,9 @@ class Service:
         result = json.loads(raw)
         if not isinstance(result, dict):
             raise ValueError(tr('作者管理响应无效'))
+        package = result.get("package")
+        if isinstance(package, dict) and package.get("game_id", "ce2") != self.game_id:
+            raise ValueError(tr("服务返回了另一款游戏的 Mod"))
         return result
 
     def upload_mod(self, source, token, sha, *, tags=None, auth=None, maintenance=None):
@@ -1032,6 +1043,8 @@ def stage(store: Store, chosen, session: Path, *, game_hash=None):
 def launch_game(steam, game, session, *, managed, endpoint=None):
     if game_pids():
         raise RuntimeError(tr('游戏已在运行'))
+    if endpoint and ACTIVE_GAME != "ce2":
+        raise ValueError(tr("Rivals 仅使用原生联机"))
     args = [str(steam), "-applaunch", APP_ID]
     loader_directory = session
     if managed:
@@ -1045,8 +1058,6 @@ def launch_game(steam, game, session, *, managed, endpoint=None):
         if ACTIVE_GAME == "ce2":
             args += ["--ce2-run", str(loader_directory), "--ce2-launch-mode", "managed"]
         if endpoint:
-            if ACTIVE_GAME != "ce2":
-                raise ValueError(tr("Rivals 仅使用原生联机"))
             put_json(session / "agent.json", endpoint)
             args += ["--ce2-session", str(loader_directory / "agent.json")]
     try:

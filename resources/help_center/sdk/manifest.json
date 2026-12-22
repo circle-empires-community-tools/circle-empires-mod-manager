@@ -51,8 +51,9 @@
         },
         {
           "path": "examples/LocalUiExample/README.md",
-          "sha256": "9631b2ba49ac03058088308fc8888d57f90ec34ad911124c65d1846c0949598e",
-          "sourceSha256": "65cdf93d74cad02d8293c36a141395c910c9747bad6082f32b569622629fdd36"
+          "sha256": "c4b518e347ccc7eff5ef0230691d45b64fd10c8422bbf0f6b2143d1e93669a52",
+          "sourceSha256": "65cdf93d74cad02d8293c36a141395c910c9747bad6082f32b569622629fdd36",
+          "previousSdkExportSha256": "9631b2ba49ac03058088308fc8888d57f90ec34ad911124c65d1846c0949598e"
         }
       ],
       "lifetime": "framework_process_context",
@@ -80,12 +81,14 @@
         },
         {
           "path": "examples/SharedProviderExample/README.md",
-          "sha256": "d0e6dc88e184f6ac1d234e32bdb081259824626f857acc726839c55758bf95cd",
-          "sourceSha256": "f9bc07e604fb1e80dd09c494a68693a9131b2c7af2387fa63f6a2f6f04fc33dd"
+          "sha256": "9b5cbc934b3d759e217edf95458949a632622e787a61b6ad5ab7687512582d68",
+          "sourceSha256": "f9bc07e604fb1e80dd09c494a68693a9131b2c7af2387fa63f6a2f6f04fc33dd",
+          "previousSdkExportSha256": "d0e6dc88e184f6ac1d234e32bdb081259824626f857acc726839c55758bf95cd"
         },
         {
           "path": "examples/SharedProviderExample/ce2mod.json",
-          "sha256": "6bf8d78101651516d4223b8ce9e33350cb624dae4325e523f4331317c804c4d4"
+          "sha256": "290954fb6a961676c85dfc17bbbd033349ad1b723b4099b9aef556d9b577ea8c",
+          "previousSdkExportSha256": "6bf8d78101651516d4223b8ce9e33350cb624dae4325e523f4331317c804c4d4"
         }
       ],
       "lifetime": "framework_process_context",
@@ -113,8 +116,9 @@
         },
         {
           "path": "examples/ReplayExample/README.md",
-          "sha256": "cf2838484c30cc1a19cb2a475750471bd09def64468ebf0fd5b897308ebd57a5",
-          "sourceSha256": "577fc275f14844af45cdddbaac9aa184fcec5d3805c902b4a13d09da38dad358"
+          "sha256": "31fc72629c320b56394d1f8ab3905a9dd66ef55f6835c67e275519eb19df968e",
+          "sourceSha256": "577fc275f14844af45cdddbaac9aa184fcec5d3805c902b4a13d09da38dad358",
+          "previousSdkExportSha256": "cf2838484c30cc1a19cb2a475750471bd09def64468ebf0fd5b897308ebd57a5"
         }
       ],
       "lifetime": "framework_process_context",
@@ -136,11 +140,13 @@
       "files": [
         {
           "path": "examples/PreMatchProviderExample/README-zh.md",
-          "sha256": "a2d046b90ffd587ecac64bb0f1eef85c748a0266b43d5f090be5396009f6e546"
+          "sha256": "1946dcf8bc072e9714eafd0d50ebad69bc6367a94688b50ea77da5864e34a3f2",
+          "previousSdkExportSha256": "a2d046b90ffd587ecac64bb0f1eef85c748a0266b43d5f090be5396009f6e546"
         },
         {
           "path": "examples/PreMatchProviderExample/README-en.md",
-          "sha256": "9b15c0810598f74a4258c8969a6d5351054d7414044dadd8c54be8e29de5465d"
+          "sha256": "0db79033583d5368ea633cb64d49228eb8bbc63e990510998feaa46af2f8d970",
+          "previousSdkExportSha256": "9b15c0810598f74a4258c8969a6d5351054d7414044dadd8c54be8e29de5465d"
         },
         {
           "path": "examples/PreMatchProviderExample/PreMatchProviderExample.cs",
@@ -158,36 +164,40 @@
   "providers": [
     {
       "id": "cn.ziqi.ce2.framework",
-      "packageVersion": "0.1.4",
+      "packageVersion": "0.1.5",
       "scope": "local",
       "status": "published",
-      "assemblySha256": "b530d0345083f20b9365f5bf17763fea9e151e3a07772cd57a2a4dff4369b982",
-      "zipSha256": "8f4045aafd233d9249d7f98517aeb66a44567ff713f2e7cda2c17825be44b14f",
-      "publishedAtUtc": "2026-12-06T17:44:38.712402Z",
+      "assemblySha256": "202b167164ceb1d7e65aebffa9f97d8f10271660e48157526c4e0f5cd18b3d16",
+      "zipSha256": "8e7aba44d5fbfab3350e53644eeb0eed8dc1261ada66001c5231dbf5c6b0daa8",
+      "publishedAtUtc": "2026-12-22T00:17:48.215927Z",
       "dependencyRules": [],
       "documents": [
         {
           "path": "contracts/framework.md",
-          "sha256": "0d76f1b86a8f9206ec8345d83e82ab5d83dd8af114b4bf3674b7333f317a1d05"
+          "sha256": "ac6a4db507407db235708eda2f687da9310bcf96bcba523a904a877a088e0a56"
         },
         {
           "path": "capabilities/framework.json",
-          "sha256": "5103aa68f4b5f676436f64e8f37fa0e8125af02094027dfe5779d47171ef675b"
+          "sha256": "eb2a3f02e62a4d864753fceb7aff268f00990c4661087f9c91e6a4ce49198079"
         }
-      ]
+      ],
+      "displayName": {
+        "zh": "Mod 基础框架",
+        "en": "Mod Framework"
+      }
     },
     {
       "id": "cn.ziqi.ce2.online",
-      "packageVersion": "0.1.37",
+      "packageVersion": "0.1.38",
       "scope": "synchronized",
       "status": "published",
-      "assemblySha256": "a9470702d180b3cbffe0a47ab27c206fbd7380e1dc523251d39ee37a25ae865b",
-      "zipSha256": "6e4e3de0e7de0e4b6698b78a47bae0f574bb6f1afa5fd300e6abae16f0b70d8b",
-      "publishedAtUtc": "2026-12-06T17:48:35.125992Z",
+      "assemblySha256": "6514d27163fdc8ea67a1f5e08e8229de5ee726acdf365bb8d14117d1776920c8",
+      "zipSha256": "2025287b71478e6fa2cc4d5691c90a4ad67ee4daa7ceeb24023967c5d1eb3784",
+      "publishedAtUtc": "2026-12-22T00:17:50.829308Z",
       "dependencyRules": [
         {
           "id": "cn.ziqi.ce2.framework",
-          "version_range": "0.1.2 || 0.1.3 || 0.1.4",
+          "version_range": "0.1.2 || 0.1.3 || 0.1.4 || 0.1.5",
           "required": true,
           "when": "always"
         }
@@ -195,40 +205,44 @@
       "documents": [
         {
           "path": "contracts/framework.md",
-          "sha256": "0d76f1b86a8f9206ec8345d83e82ab5d83dd8af114b4bf3674b7333f317a1d05"
+          "sha256": "ac6a4db507407db235708eda2f687da9310bcf96bcba523a904a877a088e0a56"
         },
         {
           "path": "contracts/pre-match-zh.md",
-          "sha256": "f791cd1a31e2d38741703086c78892cfe7f9d9f3d7a31f558b9a3a7a00b728e4"
+          "sha256": "55b0812b1fc53f5f0e6d57e0bed94d6fc14ce6dd0b3a818f027ec48de749bcae"
         },
         {
           "path": "contracts/pre-match-en.md",
-          "sha256": "60901211775507cb9e17805f50616ed1b2f4304b2c533b8b2518a049ade04186"
+          "sha256": "b727acfbfb455b77e676b4e9da138833c5dfb69100d926b3003b517296e45548"
         },
         {
           "path": "capabilities/online-pre-match.json",
-          "sha256": "bdc2e26cb531ea1c05cccf865f0c2cfd0afcf983ed08ba6d1bff5a2d4548cd81"
+          "sha256": "45c0886edbf7946f4f4977783509141532df8a8f3cf58a908797f2f253018b74"
         }
-      ]
+      ],
+      "displayName": {
+        "zh": "联机服务 Mod",
+        "en": "Online Services"
+      }
     },
     {
       "id": "cn.ziqi.ce2.replay",
-      "packageVersion": "0.1.10",
+      "packageVersion": "0.1.11",
       "scope": "local",
       "status": "published",
-      "assemblySha256": "e02ebb40c0c61f4269d1d668526b85e4cf8dd0d2b55df17a60895d4ebc47b9df",
-      "zipSha256": "cc8965d1dbbab82f5a85a28e5e02b6d6c78c009c351d324a16670a8061a83373",
-      "publishedAtUtc": "2026-12-06T17:48:39.376802Z",
+      "assemblySha256": "42efbcaaadce329ff97e98a0cc489587e1875cade21c37191fbcb5a9bd9e8bc7",
+      "zipSha256": "77a5586d011dc6e29afca31f7245235989288ee950b882566760f4e52ccf6e96",
+      "publishedAtUtc": "2026-12-22T00:18:03.485245Z",
       "dependencyRules": [
         {
           "id": "cn.ziqi.ce2.framework",
-          "version_range": "0.1.2 || 0.1.3 || 0.1.4",
+          "version_range": "0.1.2 || 0.1.3 || 0.1.4 || 0.1.5",
           "required": true,
           "when": "always"
         },
         {
           "id": "cn.ziqi.ce2.online",
-          "version_range": "0.1.29 || 0.1.30 || 0.1.31 || 0.1.32 || 0.1.33 || 0.1.35 || 0.1.37",
+          "version_range": "0.1.29 || 0.1.30 || 0.1.31 || 0.1.32 || 0.1.33 || 0.1.35 || 0.1.37 || 0.1.38",
           "required": false,
           "when": "multiplayer"
         }
@@ -236,11 +250,11 @@
       "documents": [
         {
           "path": "contracts/replay.md",
-          "sha256": "15eb723af182dd695312a1c27c3bc11f6fdd70e923539e5ceeddb3dfb3b433da"
+          "sha256": "b3e982bad2f5a34cca70fd107b30f4d799178809bfb45e1a60b5316b22ac36cb"
         },
         {
           "path": "capabilities/replay.json",
-          "sha256": "752433de3a2e1e2342e1c30ad7914274054f6c8474ecb8a576d74fc9a9051298"
+          "sha256": "73e491ae02e4e48e12ae2fc71ed530a6fe7de97a605d5a3e017402622b810835"
         }
       ]
     }
@@ -280,6 +294,94 @@
       "assemblySha256": "e3a08ba8620cfa56ae9c334e084f600349977c8555df85054c1336b353a60c24",
       "zipSha256": "a3147b89dc0bf2329aaf6e3e39fcc9c9fd9cbe44850417317961b7efa764cf6b",
       "publishedAtUtc": "2026-11-16T09:59:40.197708Z"
+    },
+    "cn.ziqi.ce2.framework@0.1.4": {
+      "id": "cn.ziqi.ce2.framework",
+      "packageVersion": "0.1.4",
+      "scope": "local",
+      "status": "published",
+      "assemblySha256": "b530d0345083f20b9365f5bf17763fea9e151e3a07772cd57a2a4dff4369b982",
+      "zipSha256": "8f4045aafd233d9249d7f98517aeb66a44567ff713f2e7cda2c17825be44b14f",
+      "publishedAtUtc": "2026-12-06T17:44:38.712402Z",
+      "dependencyRules": [],
+      "documents": [
+        {
+          "path": "contracts/framework.md",
+          "sha256": "0d76f1b86a8f9206ec8345d83e82ab5d83dd8af114b4bf3674b7333f317a1d05"
+        },
+        {
+          "path": "capabilities/framework.json",
+          "sha256": "5103aa68f4b5f676436f64e8f37fa0e8125af02094027dfe5779d47171ef675b"
+        }
+      ]
+    },
+    "cn.ziqi.ce2.online@0.1.37": {
+      "id": "cn.ziqi.ce2.online",
+      "packageVersion": "0.1.37",
+      "scope": "synchronized",
+      "status": "published",
+      "assemblySha256": "a9470702d180b3cbffe0a47ab27c206fbd7380e1dc523251d39ee37a25ae865b",
+      "zipSha256": "6e4e3de0e7de0e4b6698b78a47bae0f574bb6f1afa5fd300e6abae16f0b70d8b",
+      "publishedAtUtc": "2026-12-06T17:48:35.125992Z",
+      "dependencyRules": [
+        {
+          "id": "cn.ziqi.ce2.framework",
+          "version_range": "0.1.2 || 0.1.3 || 0.1.4",
+          "required": true,
+          "when": "always"
+        }
+      ],
+      "documents": [
+        {
+          "path": "contracts/framework.md",
+          "sha256": "0d76f1b86a8f9206ec8345d83e82ab5d83dd8af114b4bf3674b7333f317a1d05"
+        },
+        {
+          "path": "contracts/pre-match-zh.md",
+          "sha256": "f791cd1a31e2d38741703086c78892cfe7f9d9f3d7a31f558b9a3a7a00b728e4"
+        },
+        {
+          "path": "contracts/pre-match-en.md",
+          "sha256": "60901211775507cb9e17805f50616ed1b2f4304b2c533b8b2518a049ade04186"
+        },
+        {
+          "path": "capabilities/online-pre-match.json",
+          "sha256": "bdc2e26cb531ea1c05cccf865f0c2cfd0afcf983ed08ba6d1bff5a2d4548cd81"
+        }
+      ]
+    },
+    "cn.ziqi.ce2.replay@0.1.10": {
+      "id": "cn.ziqi.ce2.replay",
+      "packageVersion": "0.1.10",
+      "scope": "local",
+      "status": "published",
+      "assemblySha256": "e02ebb40c0c61f4269d1d668526b85e4cf8dd0d2b55df17a60895d4ebc47b9df",
+      "zipSha256": "cc8965d1dbbab82f5a85a28e5e02b6d6c78c009c351d324a16670a8061a83373",
+      "publishedAtUtc": "2026-12-06T17:48:39.376802Z",
+      "dependencyRules": [
+        {
+          "id": "cn.ziqi.ce2.framework",
+          "version_range": "0.1.2 || 0.1.3 || 0.1.4",
+          "required": true,
+          "when": "always"
+        },
+        {
+          "id": "cn.ziqi.ce2.online",
+          "version_range": "0.1.29 || 0.1.30 || 0.1.31 || 0.1.32 || 0.1.33 || 0.1.35 || 0.1.37",
+          "required": false,
+          "when": "multiplayer"
+        }
+      ],
+      "documents": [
+        {
+          "path": "contracts/replay.md",
+          "sha256": "15eb723af182dd695312a1c27c3bc11f6fdd70e923539e5ceeddb3dfb3b433da"
+        },
+        {
+          "path": "capabilities/replay.json",
+          "sha256": "752433de3a2e1e2342e1c30ad7914274054f6c8474ecb8a576d74fc9a9051298"
+        }
+      ]
     }
   },
   "currentReleaseVerification": {
@@ -289,7 +391,31 @@
     "onlinePreviousPublicDefinitions": 46,
     "onlineCurrentPublicDefinitions": 49,
     "ordinaryLanAndTerritoryStartRecovery": "passed",
-    "coldReplayComparableChecksums": 8,
-    "coldReplayMismatches": 0
+    "fullSevenModPair": true,
+    "nativeOpeningComparableChecksums": 3,
+    "sameMatchRecoveryComparableChecksums": 4,
+    "mismatches": 0,
+    "currentFinalPackageColdReplay": "not_repeated",
+    "historicalColdReplay": {
+      "onlineVersion": "0.1.37",
+      "frameworkVersion": "0.1.4",
+      "replayVersion": "0.1.10",
+      "evidenceDate": "2026-12-07",
+      "comparableChecksums": 8,
+      "mismatches": 0
+    },
+    "finalPackageVerificationDate": "2026-12-22"
+  },
+  "historicReleaseVerification": {
+    "2026-12-07": {
+      "nativeBuild": "1.285",
+      "providerPackagesPublished": true,
+      "frameworkApiPublicDefinitions": 457,
+      "onlinePreviousPublicDefinitions": 46,
+      "onlineCurrentPublicDefinitions": 49,
+      "ordinaryLanAndTerritoryStartRecovery": "passed",
+      "coldReplayComparableChecksums": 8,
+      "coldReplayMismatches": 0
+    }
   }
 }

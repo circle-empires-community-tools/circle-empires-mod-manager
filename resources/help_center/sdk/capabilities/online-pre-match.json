@@ -1,7 +1,7 @@
 {
   "format": "ce2-capability-index-v1",
   "providerId": "cn.ziqi.ce2.online",
-  "packageVersion": "0.1.37",
+  "packageVersion": "0.1.38",
   "scope": "synchronized",
   "status": "published",
   "author": "Ziqi",
@@ -52,13 +52,13 @@
     }
   ],
   "review": {
-    "publishedDependencyRange": "0.1.2 || 0.1.3 || 0.1.4",
+    "publishedDependencyRange": "0.1.2 || 0.1.3 || 0.1.4 || 0.1.5",
     "nativeBuild": "1.285",
     "oldPublicSignatureCount": 46,
     "currentPublicSignatureCount": 49,
     "allPriorSignaturesPresent": true,
     "targetedRuntimeEvidence": [
-      "native_two_peer_lan_opening",
+      "seven_mod_full_pair_native_lan_opening",
       "territory_opening",
       "same_match_network_recovery"
     ],
@@ -85,17 +85,55 @@
   },
   "releaseArtifact": {
     "frameworkApiVersion": 1,
-    "zipSha256": "6e4e3de0e7de0e4b6698b78a47bae0f574bb6f1afa5fd300e6abae16f0b70d8b",
-    "assemblySha256": "a9470702d180b3cbffe0a47ab27c206fbd7380e1dc523251d39ee37a25ae865b",
-    "frameworkZipSha256": "8f4045aafd233d9249d7f98517aeb66a44567ff713f2e7cda2c17825be44b14f",
+    "zipSha256": "2025287b71478e6fa2cc4d5691c90a4ad67ee4daa7ceeb24023967c5d1eb3784",
+    "assemblySha256": "6514d27163fdc8ea67a1f5e08e8229de5ee726acdf365bb8d14117d1776920c8",
+    "frameworkZipSha256": "8e7aba44d5fbfab3350e53644eeb0eed8dc1261ada66001c5231dbf5c6b0daa8",
     "frameworkApiSupportSha256": "1f8ca90339ac341b8d11cabbfd4dc38893f28ee9251969c2a0f06b2f7da37cab",
     "dependencyRules": [
       {
         "id": "cn.ziqi.ce2.framework",
-        "version_range": "0.1.2 || 0.1.3 || 0.1.4",
+        "version_range": "0.1.2 || 0.1.3 || 0.1.4 || 0.1.5",
         "required": true,
         "when": "always"
       }
     ]
+  },
+  "displayName": {
+    "zh": "联机服务 Mod",
+    "en": "Online Services"
+  },
+  "previousReleaseReview": {
+    "2026-12-07": {
+      "publishedDependencyRange": "0.1.2 || 0.1.3 || 0.1.4",
+      "nativeBuild": "1.285",
+      "oldPublicSignatureCount": 46,
+      "currentPublicSignatureCount": 49,
+      "allPriorSignaturesPresent": true,
+      "targetedRuntimeEvidence": [
+        "native_two_peer_lan_opening",
+        "territory_opening",
+        "same_match_network_recovery"
+      ],
+      "exampleRuntimeVerification": "pending",
+      "exampleCompilation": "historical_only",
+      "historicalReview": {
+        "publishedDependencyRange": "0.1.1",
+        "exampleRuntimeVerification": "pending",
+        "targetedRuntimeEvidence": [
+          "native_menu_validation_before_queue",
+          "native_offline_restore_and_clean_next_match",
+          "valid_cold_replay_and_rejected_hot_switch",
+          "legacy_spawn_pool_rejection",
+          "empty_native_replay_keeps_active_playback",
+          "connected_lan_guest_in_process_native_receiver_rejection",
+          "opening-r17_native_deferred_load_prepare_failure_and_success"
+        ],
+        "openRuntimeChecks": [
+          "multiplayer_recovery_with_valid_record_over_network",
+          "mixed_version_native_start"
+        ],
+        "exampleCompilation": "opening-r10-built_opening-r17-public-metadata-matched"
+      }
+    }
   }
 }

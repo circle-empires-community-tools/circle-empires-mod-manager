@@ -1,7 +1,7 @@
 {
   "format": "ce2-capability-index-v1",
   "providerId": "cn.ziqi.ce2.replay",
-  "packageVersion": "0.1.10",
+  "packageVersion": "0.1.11",
   "scope": "local",
   "status": "published",
   "author": "ZiQi_Star",
@@ -19,7 +19,11 @@
         "zh": "本地原生录像库与独立回放配置引用"
       },
       "historicalStatus": "compiled-runtime-pending",
-      "currentEvidence": "native_cold_replay"
+      "currentEvidence": "native_full_pair_module_ready",
+      "historicalEvidence": {
+        "packageVersion": "0.1.10",
+        "result": "native_cold_replay"
+      }
     },
     {
       "id": "replay.presentation",
@@ -50,7 +54,15 @@
   ],
   "releaseVerification": {
     "nativeBuild": "1.285",
-    "coldReplayComparableChecksums": 8,
-    "mismatches": 0
+    "moduleReadyInNativeFullPair": true,
+    "sameMatchRecovery": "passed",
+    "currentVersionColdReplay": "not_repeated"
+  },
+  "historicalReleaseVerification": {
+    "2026-12-07": {
+      "nativeBuild": "1.285",
+      "coldReplayComparableChecksums": 8,
+      "mismatches": 0
+    }
   }
 }

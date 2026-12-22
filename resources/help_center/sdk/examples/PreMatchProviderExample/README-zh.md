@@ -8,7 +8,7 @@
 
 `Prepare` 仅保存经过校验的值，`TryReadReleased` 只在 `Released` 时读取，`Cancel` 可重复清空。示例不消耗暂存值，因此原生重建期间还能读取同一结果。若将来添加大厅设置界面，编辑后应调用 `SettingsChanged()` 并处理拒绝。示例没有加入游戏钩子和大厅按钮，也没有实现地图规则。
 
-将 `OnlineApiPath` 指向已安装或从正式 Online 0.1.37 包提取的 `CE2.Online.dll`。将 `FrameworkApiPath` 指向 SDK 的 `CE2.Framework.Api.dll` 编译引用，再指定 BepInEx `core` 和游戏 `Managed` 目录。原示例曾用 opening-r10 离线编译并对照正式 r17。0.1.37 的公开 API 保留原签名，当前版本仍需独立编译及运行验收。
+将 `OnlineApiPath` 指向已安装或从正式联机服务 Mod 0.1.38 包提取的 `CE2.Online.dll`。将 `FrameworkApiPath` 指向 SDK 的 `CE2.Framework.Api.dll` 编译引用，再指定 BepInEx `core` 和游戏 `Managed` 目录。原示例曾用 opening-r10 离线编译并对照正式 r17。0.1.38 的公开 API 保留原签名，当前版本仍需独立编译及运行验收。
 
 ```powershell
 dotnet build PreMatchProviderExample.csproj -c Release `

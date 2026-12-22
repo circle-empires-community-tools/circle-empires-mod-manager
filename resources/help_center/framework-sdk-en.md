@@ -1,14 +1,14 @@
 # Framework SDK v1 developer guide
 
-By ZiQi_Star. The Framework, Online and Replay versions below are published. Use this SDK to compile and test in an isolated environment. [SDK files and versions](sdk/README.md)
+By ZiQi_Star. The Mod Framework, Online Services and Replay versions below are published. Use this SDK to compile and test in an isolated environment. [SDK files and versions](sdk/README.md)
 
-The [pre-match rules API](developer-prematch-en.md) has a separate compile example and requirements for Online 0.1.37 and Framework 0.1.4.
+The [pre-match rules API](developer-prematch-en.md) has a separate compile example and requirements for Online Services 0.1.38 and Mod Framework 0.1.5.
 
 | Runtime | Mod ID | Published package version | Load scope |
 | --- | --- | --- | --- |
-| Framework | `cn.ziqi.ce2.framework` | 0.1.4 | Local |
-| Online | `cn.ziqi.ce2.online` | 0.1.37 | Synchronized |
-| Replay | `cn.ziqi.ce2.replay` | 0.1.10 | Local |
+| Mod Framework | `cn.ziqi.ce2.framework` | 0.1.5 | Local |
+| Online Services | `cn.ziqi.ce2.online` | 0.1.38 | Synchronized |
+| Replay | `cn.ziqi.ce2.replay` | 0.1.11 | Local |
 
 The SDK assembly is `CE2.Framework.Api.dll`. It targets `netstandard2.1` and exposes API version 1 in the `ZiQi.CE2.Framework` namespace. The export includes a compile-only reference assembly built from the same pinned public source without debug symbols. The bundle manifest lists separate SHA-256 digests for this reference assembly and the support assembly used in runtime tests. The game loads the support assembly supplied by the Framework mod. Package versions, API versions, the Online protocol and capability versions are tracked separately. The current packages target game build 1.285. Historical example tests are recorded in the SDK release association. Check the loaded package and assembly versions when installing or updating. [Framework public contract](sdk/contracts/framework.md)
 

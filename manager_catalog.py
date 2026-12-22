@@ -64,6 +64,10 @@ def open_details(app, owner, item):
                  t("最后更新（本地）：", "Last updated (local): ") + local_time(details.get("updated_at")),
                  t("资料修改（本地）：", "Metadata updated (local): ") + local_time(details.get("metadata_updated_at")),
                  t("功能标签：", "Feature tags: ") + (", ".join(details.get("tags") or []) or "—")]
+        if details.get("source_format") == "rivals_mod_json":
+            lines.extend([t("原历史包 SHA-256：", "Original legacy ZIP SHA-256: ") + details["sha256"],
+                          t("组合目标指纹：", "Composite target fingerprint: ") + ", ".join(details["target_core_fingerprints"]),
+                          t("未核实的项目：", "Unverified fields: ") + ", ".join(details["requires_confirmation"])])
         metadata.configure(text="\n".join(lines))
         content = details.get("long_description") or fallback
         if content:
@@ -287,7 +291,7 @@ def open_catalog(app):
 
     def managed_item():
         item = selected() or {}
-        author = item.get("author", "")
+        author = item.get("author") or ""
         if author.casefold() in {value.casefold() for value in author_choices(shop_identity(app), author)}:
             return item
         return {}

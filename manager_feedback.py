@@ -245,7 +245,7 @@ def submit_feedback(service, report, images=()):
     if not service.base:
         raise RuntimeError(tr('诊断服务器尚未配置。'))
     media_type, body = feedback_request(report, images)
-    request = Request(service.base + DIAGNOSTICS_ROUTE, data=body, method="POST", headers={
+    request = Request(service.base + service.game_route(DIAGNOSTICS_ROUTE), data=body, method="POST", headers={
         "Content-Type": media_type, "Content-Length": str(len(body)), "Accept": "application/json",
     })
     try:

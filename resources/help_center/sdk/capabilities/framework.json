@@ -2,10 +2,14 @@
   "schema": 1,
   "provider": {
     "id": "cn.ziqi.ce2.framework",
-    "packageVersion": "0.1.4",
+    "packageVersion": "0.1.5",
     "apiVersion": 1,
     "loadScope": "local",
-    "status": "published"
+    "status": "published",
+    "displayName": {
+      "zh": "Mod 基础框架",
+      "en": "Mod Framework"
+    }
   },
   "sdk": {
     "assembly": "CE2.Framework.Api.dll",
@@ -17,7 +21,7 @@
   },
   "candidateAssemblySha256": {
     "CE2.Framework.Api.dll": "1f8ca90339ac341b8d11cabbfd4dc38893f28ee9251969c2a0f06b2f7da37cab",
-    "CE2.Framework.dll": "b530d0345083f20b9365f5bf17763fea9e151e3a07772cd57a2a4dff4369b982"
+    "CE2.Framework.dll": "202b167164ceb1d7e65aebffa9f97d8f10271660e48157526c4e0f5cd18b3d16"
   },
   "capabilities": [
     {
@@ -119,7 +123,7 @@
       ],
       "status": "published_contract",
       "historicalStatus": "contract_unreleased",
-      "packageVersion": "0.1.37"
+      "packageVersion": "0.1.38"
     }
   ],
   "examples": [
@@ -154,11 +158,23 @@
     "nativeBuild": "1.285",
     "apiSignatureCount": 457,
     "targeted": [
-      "module_ready",
-      "camera_position_and_zoom",
-      "native_save_and_replay",
-      "two_peer_native_start_and_recovery"
+      "seven_mod_full_pair_module_ready",
+      "two_peer_lan_territory_opening",
+      "same_match_network_recovery"
     ],
     "communityExampleExecution": "historical_examples_not_rerun"
+  },
+  "historicalReleaseVerification": {
+    "2026-12-07": {
+      "nativeBuild": "1.285",
+      "apiSignatureCount": 457,
+      "targeted": [
+        "module_ready",
+        "camera_position_and_zoom",
+        "native_save_and_replay",
+        "two_peer_native_start_and_recovery"
+      ],
+      "communityExampleExecution": "historical_examples_not_rerun"
+    }
   }
 }

@@ -46,9 +46,9 @@ def service_config(path):
 def version_info(filename):
     number = (*map(int, VERSION.split(".")), 0)
     strings = {
-        "CompanyName": "ZiQi_Star", "FileDescription": "环形帝国2 Mod 管理器",
+        "CompanyName": "ZiQi_Star", "FileDescription": "环形帝国 Mod 管理器",
         "FileVersion": VERSION, "OriginalFilename": filename,
-        "ProductName": "环形帝国2 Mod 管理器", "ProductVersion": VERSION,
+        "ProductName": "环形帝国 Mod 管理器", "ProductVersion": VERSION,
     }
     values = ", ".join(f"StringStruct({key!r}, {value!r})" for key, value in strings.items())
     return (
@@ -90,7 +90,7 @@ def main():
         if b"-----BEGIN CERTIFICATE-----" not in certificate or b"PRIVATE KEY-----" in certificate:
             raise ValueError("Expected a public PEM certificate without a private key.")
         (bundle / "server-cert.pem").write_bytes(certificate)
-    filename = f"环形帝国2 Mod 管理器_v{VERSION}.exe"
+    filename = f"环形帝国 Mod 管理器_v{VERSION}.exe"
     version = run / "windows-version.txt"
     version.write_text(version_info(filename), encoding="utf-8")
     temp = run / "temp"

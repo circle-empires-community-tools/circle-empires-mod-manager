@@ -13,6 +13,12 @@ from i18n_backend import MESSAGES as BACKEND_MESSAGES
 from i18n_settings import MESSAGES as SETTINGS_MESSAGES
 
 MESSAGES = {
+    "配置档所属游戏不一致": "The profile belongs to another game.",
+    "引导器与游戏架构不匹配": "Loader architecture does not match the game.",
+    "未找到 Steam 中已安装的当前游戏": "The selected game was not found in Steam.",
+    "Rivals 仅使用原生联机": "Rivals uses native multiplayer.",
+    "前置元数据尚未核实。": "Dependency metadata is unverified.",
+    "服务返回了另一款游戏的 Mod": "The service returned a Mod belonging to another game.",
     "环形帝国2 Mod 管理器": "Circle Empires 2 Mod Manager",
     "关于": "About",
     "选择配置档，或直接启动原版游戏。": "Choose a profile or launch the vanilla game.",

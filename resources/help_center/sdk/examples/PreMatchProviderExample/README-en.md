@@ -8,7 +8,7 @@ The example declares hard runtime dependencies on Framework and Online because i
 
 `Prepare` stages the validated value. `TryReadReleased` exposes it only in the `Released` phase. Repeated reads preserve the value for native rebuilds, and `Cancel` can clear it repeatedly. A lobby settings UI should call `SettingsChanged()` after an edit and handle rejection. The example adds no lobby controls, game hooks, or map rules.
 
-Set `OnlineApiPath` to `CE2.Online.dll` from the installed or extracted published Online 0.1.37 package. Set `FrameworkApiPath` to the SDK's `CE2.Framework.Api.dll` compile reference, then specify the BepInEx `core` and game `Managed` directories. The example previously built offline against opening-r10 and was reviewed against r17. Online 0.1.37 retains those public signatures. A separate build and runtime check applies to the current release.
+Set `OnlineApiPath` to `CE2.Online.dll` from the installed or extracted published Online Services 0.1.38 package. Set `FrameworkApiPath` to the SDK's `CE2.Framework.Api.dll` compile reference, then specify the BepInEx `core` and game `Managed` directories. The example previously built offline against opening-r10 and was reviewed against r17. Online Services 0.1.38 retains those public signatures. A separate build and runtime check applies to the current release.
 
 ```powershell
 dotnet build PreMatchProviderExample.csproj -c Release `

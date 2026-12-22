@@ -1,6 +1,6 @@
 # Online pre-match rule contract
 
-Author ZiQi_Star. This contract covers the published Online `0.1.37` and Framework `0.1.4`. Its required Framework range is `0.1.2 || 0.1.3 || 0.1.4`. API v1 and all public 0.1.27 signatures are retained.
+Author ZiQi_Star. This contract covers the published Online Services `0.1.38` and Mod Framework `0.1.5`. Its required Framework range is `0.1.2 || 0.1.3 || 0.1.4 || 0.1.5`. API v1 and all public 0.1.27 signatures are retained.
 
 ## Discovery and registration
 

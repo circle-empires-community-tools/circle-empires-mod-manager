@@ -1,5 +1,7 @@
 # Circle Empires 2 Mod Development and Upload Standard
 
+The multi-game manager retains schema 1. Declare game_id as ce2 or rivals inside ce2mod.json. The omitted field defaults to CE2 for earlier packages. Canonical Rivals submissions explicitly declare rivals, use the verified native build and SHA-256 of Managed/Assembly-CSharp.dll, and compile for the separate x86 loader. Historical mod.json ZIPs are supported as local legacy imports.
+
 Maintained by ZiQi_Star. Package schema **1**. The minimal example targets Windows Steam game **1.280** with **BepInEx 5.4.23.5**. Mod ID dependency rules and the unified account flow in this guide apply to manager **1.3.0**. Account features require a compatible store service. Use a .NET SDK and target netstandard2.1. References to BepInEx, UnityEngine and UnityEngine.CoreModule come from the matching loader and game Managed folders. Set Private=false for these references. Reference HarmonyX and game assemblies when needed.
 
 ## Plugin entry

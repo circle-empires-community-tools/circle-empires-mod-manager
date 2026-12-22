@@ -1,7 +1,7 @@
 # 回放展示扩展示例 / Replay presentation extension
 
 作者 / Author · ZiQi_Star  
-API v1 · 本地 / Local · Replay 0.1.10
+API v1 · 本地 / Local · Replay 0.1.11
 
 按 `F9` 切换本地面板。扩展以一字节记录显隐，并校验提供者、程序集 SHA256、能力版本、数据版本及内容 SHA256。恢复只更新本示例窗口。回放校验事件只写入本地诊断。Framework 卸载模块时会释放注册与界面。
 

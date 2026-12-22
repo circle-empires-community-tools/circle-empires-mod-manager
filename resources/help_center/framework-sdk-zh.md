@@ -1,14 +1,14 @@
 # Framework SDK v1 开发指南
 
-作者 ZiQi_Star。Framework、Online 和 Replay 已按下表版本发布。SDK 供编译与隔离测试使用。[SDK 文件与版本清单](sdk/README.md)
+作者 ZiQi_Star。Mod 基础框架、联机服务 Mod 和 Replay 已按下表版本发布。SDK 供编译与隔离测试使用。[SDK 文件与版本清单](sdk/README.md)
 
-针对 Online 0.1.37 与 Framework 0.1.4 的 [开局前规则接口](developer-prematch-zh.md) 另附编译示例和对应版本要求。
+针对联机服务 Mod 0.1.38 与 Mod 基础框架 0.1.5 的 [开局前规则接口](developer-prematch-zh.md) 另附编译示例和对应版本要求。
 
 | 运行时 | Mod ID | 已发布包版本 | 加载范围 |
 | --- | --- | --- | --- |
-| Framework | `cn.ziqi.ce2.framework` | 0.1.4 | 本地 |
-| Online | `cn.ziqi.ce2.online` | 0.1.37 | 联机同步 |
-| Replay | `cn.ziqi.ce2.replay` | 0.1.10 | 本地 |
+| Mod 基础框架 | `cn.ziqi.ce2.framework` | 0.1.5 | 本地 |
+| 联机服务 Mod | `cn.ziqi.ce2.online` | 0.1.38 | 联机同步 |
+| Replay | `cn.ziqi.ce2.replay` | 0.1.11 | 本地 |
 
 SDK 程序集为 `CE2.Framework.Api.dll`，目标框架 `netstandard2.1`，命名空间为 `ZiQi.CE2.Framework`，API 版本为 1。导出的是根据同一份已固定公共源码生成的无调试符号引用程序集，仅用于编译。随包清单分别记录导出引用程序集的 SHA-256 和实测所用运行时支持程序集的 SHA-256。游戏运行时使用 Framework 包自带的支持程序集。Mod 包版本、API 版本、联机协议和能力版本各自独立。现役版本对应游戏 1.285，例程的既有运行记录见 SDK 发布关联。安装或更新时核对实际包版本和程序集。[Framework 公共契约](sdk/contracts/framework.md)
 

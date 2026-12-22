@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "catalog_version": "2026.12.22.sdk.1",
+  "catalog_version": "2026.12.22.multigame.2",
   "maintainer": "ZiQi_Star",
   "documents": [
     {
@@ -15,9 +15,11 @@
         "package_versions": ">=1.3.0",
         "api_version": "package-schema-1"
       },
-      "references": [],
+      "references": [
+        "developer-rivals-zh.md"
+      ],
       "export": true,
-      "sha256": "84898f14383625047aec28a0fc627c7578449506e08dedd94d6ddf8f3667db72"
+      "sha256": "51383483148bbd253c6e3bee024e4540b0f392cabee756e61ba9343f964427eb"
     },
     {
       "id": "package-en",
@@ -31,9 +33,11 @@
         "package_versions": ">=1.3.0",
         "api_version": "package-schema-1"
       },
-      "references": [],
+      "references": [
+        "developer-rivals-en.md"
+      ],
       "export": true,
-      "sha256": "93b50623412a0697856ac10fff36860f90829ce8342574fe8e00fc512088001f"
+      "sha256": "9856ac8f9750c37611a69044e8d05650c0cbb554459faf8b67888842662238bc"
     },
     {
       "id": "minimal-source",
@@ -416,7 +420,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -433,7 +437,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -449,7 +453,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -465,7 +469,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -481,7 +485,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -497,7 +501,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -513,11 +517,11 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "9631b2ba49ac03058088308fc8888d57f90ec34ad911124c65d1846c0949598e",
+      "sha256": "c4b518e347ccc7eff5ef0230691d45b64fd10c8422bbf0f6b2143d1e93669a52",
       "references": []
     },
     {
@@ -529,7 +533,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "export": true,
@@ -545,7 +549,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "export": true,
@@ -561,11 +565,11 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "d0e6dc88e184f6ac1d234e32bdb081259824626f857acc726839c55758bf95cd",
+      "sha256": "9b5cbc934b3d759e217edf95458949a632622e787a61b6ad5ab7687512582d68",
       "references": []
     },
     {
@@ -577,11 +581,11 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "6bf8d78101651516d4223b8ce9e33350cb624dae4325e523f4331317c804c4d4",
+      "sha256": "290954fb6a961676c85dfc17bbbd033349ad1b723b4099b9aef556d9b577ea8c",
       "references": []
     },
     {
@@ -593,7 +597,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.replay",
-        "package_versions": "0.1.10",
+        "package_versions": "0.1.11",
         "api_version": "1"
       },
       "export": true,
@@ -609,7 +613,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.replay",
-        "package_versions": "0.1.10",
+        "package_versions": "0.1.11",
         "api_version": "1"
       },
       "export": true,
@@ -625,11 +629,11 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.replay",
-        "package_versions": "0.1.10",
+        "package_versions": "0.1.11",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "cf2838484c30cc1a19cb2a475750471bd09def64468ebf0fd5b897308ebd57a5",
+      "sha256": "31fc72629c320b56394d1f8ab3905a9dd66ef55f6835c67e275519eb19df968e",
       "references": []
     },
     {
@@ -641,11 +645,11 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "0d76f1b86a8f9206ec8345d83e82ab5d83dd8af114b4bf3674b7333f317a1d05",
+      "sha256": "ac6a4db507407db235708eda2f687da9310bcf96bcba523a904a877a088e0a56",
       "references": [
         "sdk/README.md",
         "sdk/capabilities/framework.json",
@@ -661,11 +665,11 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "5103aa68f4b5f676436f64e8f37fa0e8125af02094027dfe5779d47171ef675b",
+      "sha256": "eb2a3f02e62a4d864753fceb7aff268f00990c4661087f9c91e6a4ce49198079",
       "references": []
     },
     {
@@ -677,11 +681,11 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.replay",
-        "package_versions": "0.1.10",
+        "package_versions": "0.1.11",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "15eb723af182dd695312a1c27c3bc11f6fdd70e923539e5ceeddb3dfb3b433da",
+      "sha256": "b3e982bad2f5a34cca70fd107b30f4d799178809bfb45e1a60b5316b22ac36cb",
       "references": []
     },
     {
@@ -693,11 +697,11 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.replay",
-        "package_versions": "0.1.10",
+        "package_versions": "0.1.11",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "752433de3a2e1e2342e1c30ad7914274054f6c8474ecb8a576d74fc9a9051298",
+      "sha256": "73e491ae02e4e48e12ae2fc71ed530a6fe7de97a605d5a3e017402622b810835",
       "references": []
     },
     {
@@ -709,11 +713,11 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "c248097a6cda635737c54a0a9125a3d9dc2f7223db64d0ddd0f9fdaec907e9a5",
+      "sha256": "10ccb838f624c1943b46a1609352158d1ab537b7e4444fd191599fb068113329",
       "references": []
     },
     {
@@ -725,11 +729,11 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "0768263421b68e2799de1fbbfcb1c6a7397d0dca865f1182531c7f37432b424c",
+      "sha256": "4b8d84c38b320c2d1a5d0594c012a4efe605619332e233d820841eabeb1f7834",
       "references": [
         "developer-prematch-en.md",
         "developer-prematch-zh.md",
@@ -751,16 +755,16 @@
       "id": "sdk:framework-sdk-zh.md",
       "section": "developer",
       "language": "zh",
-      "title": "Framework、Online 与 Replay 公共 SDK",
+      "title": "Mod 基础框架、联机服务 Mod 与 Replay 公共 SDK",
       "path": "framework-sdk-zh.md",
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "13c459fdb114eeb842fea44f7dd161e48a816874499511348ffc0f73f94e2656",
+      "sha256": "8c9d149393c8eafa2f3490782ca32249ebb6b78caeb2da39fcdafc066a16d8d8",
       "references": [
         "developer-prematch-zh.md",
         "pending-zh.md",
@@ -776,16 +780,16 @@
       "id": "sdk:framework-sdk-en.md",
       "section": "developer",
       "language": "en",
-      "title": "Framework, Online and Replay public SDK",
+      "title": "Mod Framework, Online Services and Replay SDK",
       "path": "framework-sdk-en.md",
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "75b63d34b5ea961e8ec40dba63942aa7f5b628d30e76210fe7fd1b298adeb9da",
+      "sha256": "d8462450f550080763e4d93c848a50c742052256354e6dca00aa61392c82f427",
       "references": [
         "developer-prematch-en.md",
         "pending-en.md",
@@ -806,11 +810,11 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
-      "sha256": "a4960f4c5ea730278e19fba3059019f7ce4b1fb34b69d8684cd4d4d6e20c7abc",
+      "sha256": "8ad222589a8b91311a8c7b4ad35b7c0a1a9a4bec1b158d4bf65ead6294ccb4f5",
       "references": [
         "sdk/RELEASES.md",
         "sdk/contracts/framework.md",
@@ -828,7 +832,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "references": [
@@ -837,7 +841,7 @@
         "sdk/examples/PreMatchProviderExample/README-zh.md"
       ],
       "export": true,
-      "sha256": "2fb14669334961c6fafda8e35b01571e1c97fc48e077bd28c4d7fe1c504230b6"
+      "sha256": "58b56b6990fe1f27339916af7fed69a7f05542cbeaf8c4ffa9497e1a320b91b8"
     },
     {
       "id": "contract-prematch-zh",
@@ -848,12 +852,12 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "references": [],
       "export": true,
-      "sha256": "f791cd1a31e2d38741703086c78892cfe7f9d9f3d7a31f558b9a3a7a00b728e4"
+      "sha256": "55b0812b1fc53f5f0e6d57e0bed94d6fc14ce6dd0b3a818f027ec48de749bcae"
     },
     {
       "id": "example-prematch-zh",
@@ -864,12 +868,12 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "references": [],
       "export": true,
-      "sha256": "a2d046b90ffd587ecac64bb0f1eef85c748a0266b43d5f090be5396009f6e546"
+      "sha256": "1946dcf8bc072e9714eafd0d50ebad69bc6367a94688b50ea77da5864e34a3f2"
     },
     {
       "id": "developer-prematch-en",
@@ -880,7 +884,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "references": [
@@ -889,7 +893,7 @@
         "sdk/examples/PreMatchProviderExample/README-en.md"
       ],
       "export": true,
-      "sha256": "e50524e122982f7507c636af04c72097119e795e8c7cd85653eb47806ec9c0b3"
+      "sha256": "491c31618c3972c9f8ee827417ace5054b2624f995bda4653a3b79e9eb447248"
     },
     {
       "id": "contract-prematch-en",
@@ -900,12 +904,12 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "references": [],
       "export": true,
-      "sha256": "60901211775507cb9e17805f50616ed1b2f4304b2c533b8b2518a049ade04186"
+      "sha256": "b727acfbfb455b77e676b4e9da138833c5dfb69100d926b3003b517296e45548"
     },
     {
       "id": "example-prematch-en",
@@ -916,12 +920,12 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "references": [],
       "export": true,
-      "sha256": "9b15c0810598f74a4258c8969a6d5351054d7414044dadd8c54be8e29de5465d"
+      "sha256": "0db79033583d5368ea633cb64d49228eb8bbc63e990510998feaa46af2f8d970"
     },
     {
       "id": "online-pre-match-capability",
@@ -932,12 +936,12 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "references": [],
       "export": true,
-      "sha256": "bdc2e26cb531ea1c05cccf865f0c2cfd0afcf983ed08ba6d1bff5a2d4548cd81"
+      "sha256": "45c0886edbf7946f4f4977783509141532df8a8f3cf58a908797f2f253018b74"
     },
     {
       "id": "example-prematch-cs",
@@ -948,7 +952,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "references": [],
@@ -964,7 +968,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "references": [],
@@ -980,7 +984,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.territory",
-        "package_versions": "0.1.0",
+        "package_versions": "0.1.13",
         "api_version": "1"
       },
       "references": [
@@ -988,7 +992,7 @@
         "player-online-zh.md"
       ],
       "export": false,
-      "sha256": "d0d3b402702a9666896fee1c8abae4ea187d41a71c242b7316b7dce271380955"
+      "sha256": "fe8936d1545882d15fe19d4496114e8a23a1a068f8695dfc9351f6d8d4b69362"
     },
     {
       "id": "player-territory-en",
@@ -999,7 +1003,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.territory",
-        "package_versions": "0.1.0",
+        "package_versions": "0.1.13",
         "api_version": "1"
       },
       "references": [
@@ -1007,7 +1011,7 @@
         "player-online-en.md"
       ],
       "export": false,
-      "sha256": "23c4a52a2b5eb8b1ee5b1f0426463150dc49146f43538ebb36f1807d1407e4f7"
+      "sha256": "977505cf1aac0163f46bb4b06cb2d054a899518d452014874e8494eaf7219b3e"
     },
     {
       "id": "sdk:sdk/LICENSE",
@@ -1018,7 +1022,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -1034,12 +1038,12 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
       "references": [],
-      "sha256": "5ee42362d640e3ea4e4c74b558a037407a13be9f9820badf477a701c102bcb10"
+      "sha256": "41701e8a392744d85c70de1524d16bcedd834367068ac19fe9a5c06cde4ac5db"
     },
     {
       "id": "sdk:sdk/third-party-licenses/BepInEx-LICENSE.txt",
@@ -1050,7 +1054,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -1066,7 +1070,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -1082,7 +1086,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -1098,7 +1102,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -1114,7 +1118,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -1130,7 +1134,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
@@ -1146,12 +1150,84 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "export": true,
       "references": [],
-      "sha256": "177f3300569d0289518bf372d8211f2305241356677e894b91f07307544c5fc2"
+      "sha256": "60246eebf393decf0dac004315b863a2ce8efebf094ea91536b195623c8dcfad"
+    },
+    {
+      "id": "player-rivals-zh",
+      "path": "player-rivals-zh.md",
+      "title": "环形帝国：竞争者",
+      "section": "player",
+      "language": "zh",
+      "status": "unreleased",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.5.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [
+        "developer-rivals-zh.md"
+      ],
+      "export": false,
+      "sha256": "46e0c5f6b1c222d3e3b31bfb9f0801aa207e7b51981a0c8fc6a9de4ae3a6ca84"
+    },
+    {
+      "id": "developer-rivals-zh",
+      "path": "developer-rivals-zh.md",
+      "title": "多游戏包格式与 Rivals 开发",
+      "section": "developer",
+      "language": "zh",
+      "status": "unreleased",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.5.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [
+        "package-zh.md"
+      ],
+      "export": true,
+      "sha256": "d6973e9309ed86140325bef4a3db57726d470dfeba7c32feefdf01bf4f7d3ebc"
+    },
+    {
+      "id": "player-rivals-en",
+      "path": "player-rivals-en.md",
+      "title": "Circle Empires Rivals",
+      "section": "player",
+      "language": "en",
+      "status": "unreleased",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.5.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [
+        "developer-rivals-en.md"
+      ],
+      "export": false,
+      "sha256": "7cca437c00eccd0fb6d987df043501ea997d1968162ace3d4a11bc103e8746a9"
+    },
+    {
+      "id": "developer-rivals-en",
+      "path": "developer-rivals-en.md",
+      "title": "Multi-game packages and Rivals development",
+      "section": "developer",
+      "language": "en",
+      "status": "unreleased",
+      "provider": {
+        "id": "ce2-mod-manager",
+        "package_versions": ">=1.5.0",
+        "api_version": "package-schema-1"
+      },
+      "references": [
+        "package-en.md"
+      ],
+      "export": true,
+      "sha256": "4a50d79d3398a6bcb2ddcc6905d98c7d54ec632cb60bce6b082af78fea22608b"
     }
   ],
   "capabilities": [
@@ -1242,7 +1318,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "documents": [
@@ -1269,7 +1345,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "documents": [
@@ -1296,7 +1372,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "documents": [
@@ -1322,7 +1398,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "documents": [
@@ -1353,7 +1429,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "documents": [
@@ -1379,7 +1455,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "documents": [
@@ -1404,7 +1480,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.framework",
-        "package_versions": "0.1.4",
+        "package_versions": "0.1.5",
         "api_version": "1"
       },
       "documents": [
@@ -1429,7 +1505,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "documents": [
@@ -1461,7 +1537,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.replay",
-        "package_versions": "0.1.10",
+        "package_versions": "0.1.11",
         "api_version": "1"
       },
       "documents": [
@@ -1485,7 +1561,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.replay",
-        "package_versions": "0.1.10",
+        "package_versions": "0.1.11",
         "api_version": "1"
       },
       "documents": [
@@ -1514,7 +1590,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.replay",
-        "package_versions": "0.1.10",
+        "package_versions": "0.1.11",
         "api_version": "1"
       },
       "documents": [
@@ -1535,7 +1611,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "documents": [
@@ -1555,7 +1631,7 @@
       "status": "published",
       "provider": {
         "id": "cn.ziqi.ce2.online",
-        "package_versions": "0.1.37",
+        "package_versions": "0.1.38",
         "api_version": "1"
       },
       "documents": [

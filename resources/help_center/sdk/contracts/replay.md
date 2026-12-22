@@ -1,6 +1,6 @@
-# Replay 0.1.10 消费与扩展契约 / Replay consumption and extension contract
+# Replay 0.1.11 消费与扩展契约 / Replay consumption and extension contract
 
-状态：Replay 0.1.10，契约 v1 已发布；静态与实际运行验收分开。唯一提供者 `cn.ziqi.ce2.replay`，本地，作者 `ZiQi_Star`。依赖 Framework API v1；Online 是多人能力提供者，其他战斗玩家无需安装 Replay。旧 Observer 独立保留。
+状态：Replay 0.1.11，契约 v1 已发布；静态与实际运行验收分开。唯一提供者 `cn.ziqi.ce2.replay`，本地，作者 `ZiQi_Star`。依赖 Framework API v1；Online 是多人能力提供者，其他战斗玩家无需安装 Replay。旧 Observer 独立保留。
 
 ## 原生重演边界 / Native replay boundary
 
@@ -10,7 +10,7 @@
 
 ## Framework v1 消费 / Framework consumption
 
-`FrameworkAccess.Current.RegisterModule(new ModuleDescriptor("cn.ziqi.ce2.replay","0.1.10",1),module)`；所有回调主线程。配置、热键、日志、服务和事件归 module lifetime。`C` 是 Replay context 热键，可自定义。Camera/SelectionChanged 的 `InputOrigin.User` 取消整体跟随；Playback/Module 不取消。悬停、数据面板及播放器 UI 不取消。播放选区独立显示，不调用原生模拟 SelectionManager。
+`FrameworkAccess.Current.RegisterModule(new ModuleDescriptor("cn.ziqi.ce2.replay","0.1.11",1),module)`；所有回调主线程。配置、热键、日志、服务和事件归 module lifetime。`C` 是 Replay context 热键，可自定义。Camera/SelectionChanged 的 `InputOrigin.User` 取消整体跟随；Playback/Module 不取消。悬停、数据面板及播放器 UI 不取消。播放选区独立显示，不调用原生模拟 SelectionManager。
 
 使用 `ICameraService.TryGet/TrySet(CameraState,InputOrigin.Playback,out reason)`；只写展示镜头。选择服务若未提供安全本地 adapter，保持独立头像/高亮。轨迹 10Hz + 变化检测，包含 playerId、GS/LS、镜头/缩放、单位 ID、受限操作标记；不采系统键、聊天文本。
 
@@ -32,4 +32,4 @@
 
 定向验收范围见 SDK 指南。完整检查项包括：主菜单位置与中英、SP 自动保存/空输入/从头校验、MP 仅一端 Replay、观察者角色、轨迹取消/插值、迷雾 adapter、定位取消和真实校验失败停播。已有 Lab 固定结果不自动成为本产品运行通过。
 
-12 月 7 日正式 Replay 0.1.10 在 1.285 使用新进程冷播实际录像，八次可比原生校验一致。实时观战、完整统计与社区示例新一轮实测仍按各项证据验证。
+12 月 22 日 Replay 0.1.11 实际加载于 1.285 双端七件组合，原生开局和同局恢复校验一致。12 月 7 日 Replay 0.1.10 的 1.285 新进程冷播八次可比原生校验一致，保留为该历史版本的证据。当前 Replay 0.1.11 的冷播未重复实测。实时观战、完整统计与社区示例新一轮实测仍按各项证据验证。

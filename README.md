@@ -1,8 +1,10 @@
-# 环形帝国2 Mod 管理器 / Circle Empires 2 Mod Manager
+# 环形帝国 Mod 管理器 / Circle Empires Mod Manager
 
 作者 / Author · ZiQi_Star
 
 Windows 独立管理器，提供 Mod 配置组、安装与启停、加载状态、更新、商店和联机服务辅助。公共开发资料包含 Mod 包规范、Framework SDK v1、Online 和 Replay 接口说明与示例。
+
+多游戏客户端在顶部选择环形帝国2或环形帝国：竞争者，独立保存配置、Mod 库、订阅及游戏运行资料，共用账号与应用更新。竞争者使用原生联机以及经验证来源的 x86 加载器。当前 1.5.0 开发候选的真实 Rivals 游戏运行需在合法安装上继续验证。
 
 ## 本地开发与构建
 
@@ -27,10 +29,12 @@ py -3.13 -m venv .venv
 - [Mod package standard (English)](resources/Mod包格式_en.md)
 - [Framework SDK v1、接口与编译示例](resources/help_center/sdk/README.md)
 - [SDK 发行关联](resources/help_center/sdk/RELEASES.md)
+- [Rivals 开发与兼容包说明](resources/help_center/developer-rivals-zh.md)
+- [Rivals x86 加载器与许可证](docs/rivals-loader.md)
 - [最小 BepInEx 示例](resources/help_center/examples/MinimalMod.csproj)
 - [管理器用户教程](resources/user_guide.html)
 
-当前 SDK 对应 Framework 0.1.4、Online 0.1.37、Replay 0.1.10，API v1。示例编译所需 Unity 与游戏程序集由开发者自己的合法游戏安装提供。开局前规则示例需要正式 Online DLL 的编译引用，设置方法见 SDK。Observer 源码位于 `plugins/Observer`，使用合法游戏 Managed 路径和 `resources/loader/core` 作为构建引用。
+当前 SDK 对应 Framework 0.1.5、Online 0.1.38、Replay 0.1.11，API v1。示例编译所需 Unity 与游戏程序集由开发者自己的合法游戏安装提供。开局前规则示例需要正式 Online DLL 的编译引用，设置方法见 SDK。CE2 Observer 源码位于 `plugins/Observer`，使用合法游戏 Managed 路径和 `resources/loader/core` 作为构建引用。
 
 ```powershell
 $env:DOTNET_ADD_GLOBAL_TOOLS_TO_PATH = '0'
