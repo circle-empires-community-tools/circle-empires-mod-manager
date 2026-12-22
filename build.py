@@ -106,7 +106,7 @@ def main():
     receipt = {"version": VERSION, "exe": str(exe.relative_to(ROOT)), "sha256": sha,
                "size": exe.stat().st_size}
     (run / "build-receipt.json").write_text(json.dumps(receipt, indent=2), encoding="utf-8")
-    print(json.dumps(receipt, ensure_ascii=False))
+    print(json.dumps(receipt, ensure_ascii=True))
 
 
 if __name__ == "__main__":
