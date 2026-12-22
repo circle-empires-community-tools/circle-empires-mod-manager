@@ -51,6 +51,11 @@ BODY_LIMIT = 8192
 CHUNK = 64 * 1024
 TRANSFER_LIMIT = 2**31 - 1  # Transport bound, not a service storage or upload quota.
 TRANSFER_SECONDS = 900
+# Current fixed-map format and its base64-embedded random-template envelope.
+# These bounds apply only to discarded bytes after an early upload rejection.
+FIXED_UPLOAD_DRAIN_LIMIT = 4 * 1024 * 1024
+RANDOM_UPLOAD_DRAIN_LIMIT = 8192 + 4 * ((FIXED_UPLOAD_DRAIN_LIMIT + 2) // 3)
+UPLOAD_DRAIN_SECONDS = 2
 PRIVATE_FIELDS = {"account", "account_id", "owner_account_id", "actor_account_id", "actor_name",
                   "reporter_account_id", "session_token", "authorization", "bearer", "token",
                   "password", "device", "device_proof", "device_key", "private_key", "expires_at", "native_check"}
@@ -840,6 +845,31 @@ class _Handler(BaseHTTPRequestHandler):
         if self.command != "HEAD":
             self.wfile.write(raw)
 
+    def _reject(self, code, error, drain_length):
+        if self.responded:
+            return
+        self.send_json(code, {"error": error})
+        if not drain_length:
+            return
+        # A client may start sending an Expect upload while waiting for 100.
+        # Finish the error response first, then consume only bounded late bytes
+        # so closing a socket with unread data does not reset that response.
+        deadline = time.monotonic() + UPLOAD_DRAIN_SECONDS
+        try:
+            self.wfile.flush()
+            self.connection.shutdown(socket.SHUT_WR)
+            while drain_length:
+                timeout = deadline - time.monotonic()
+                if timeout <= 0:
+                    break
+                self.connection.settimeout(timeout)
+                block = self.rfile.read1(min(CHUNK, drain_length))
+                if not block:
+                    break
+                drain_length -= len(block)
+        except (OSError, ValueError):
+            pass
+
     def handle_expect_100(self):
         # Only the two upload routes may defer the body. The normal dispatch
         # must authorize the request before sending the interim response.
@@ -861,6 +891,7 @@ class _Handler(BaseHTTPRequestHandler):
     def _dispatch(self):
         bridge = self.server.bridge
         self.close_connection = True
+        drain_length = 0
         try:
             if self.headers.get_all("Expect") and not self._expect_upload:
                 raise MapError(417, "map_request_invalid")
@@ -895,6 +926,9 @@ class _Handler(BaseHTTPRequestHandler):
                 headers = {"Content-Type": content_type, "Content-Length": str(length), "Content-Encoding": "identity"}
                 if sha is not None:
                     headers["X-CE2-Map-SHA256"] = sha
+                drain_limit = RANDOM_UPLOAD_DRAIN_LIMIT if route.random_template else FIXED_UPLOAD_DRAIN_LIMIT
+                if self._expect_upload and length <= drain_limit:
+                    drain_length = length
             elif sha is not None or (not route.body and length):
                 raise MapError(400, "map_request_invalid")
             elif route.body:
@@ -925,14 +959,13 @@ class _Handler(BaseHTTPRequestHandler):
                         bridge.require_author(binding)
                     if self._expect_upload:
                         bridge.assert_active(binding, active.deadline)
+                        drain_length = 0  # Subsequent failures use the normal in-flight transfer rules.
                         self.send_response_only(100)
                         self.end_headers()
                     bridge.upstream(self, route, query, active, data, headers)
         except MapError as error:
-            if not self.responded:
-                self.send_json(error.status, {"error": error.code})
+            self._reject(error.status, error.code, drain_length)
         except (OSError, ValueError, UnicodeError, RecursionError):
-            if not self.responded:
-                self.send_json(503, {"error": "map_service_unavailable"})
+            self._reject(503, "map_service_unavailable", drain_length)
 
     do_GET = do_HEAD = do_POST = do_PATCH = _dispatch

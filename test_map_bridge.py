@@ -21,7 +21,8 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 from cryptography.x509.oid import NameOID
 from dev_paths import temporary_directory
-from map_bridge import BINDING_HEADER, LOCAL_PREFIX, REMOTE_PREFIX, MapBridge
+from map_bridge import (BINDING_HEADER, CHUNK, FIXED_UPLOAD_DRAIN_LIMIT, LOCAL_PREFIX,
+                        RANDOM_UPLOAD_DRAIN_LIMIT, REMOTE_PREFIX, UPLOAD_DRAIN_SECONDS, MapBridge, _Handler)
 
 
 DATA = b"fixed-map-fixture" * 10000
@@ -54,6 +55,9 @@ class Fixture(BaseHTTPRequestHandler):
         self.server.calls.append((self.command, self.path, self.headers.get("Authorization"),
                                   self.headers.get("X-CE2-Map-SHA256"), raw))
         if self.path == "/ce2/v1/accounts/map-author":
+            if self.server.author_wait:
+                self.server.entered.set()
+                self.server.author_wait.wait(5)
             if self.server.author_status_missing:
                 self.reply(404, {"error": "not_found"})
             elif self.command == "POST":
@@ -111,6 +115,7 @@ class MapBridgeTests(unittest.TestCase):
         self.upstream.author = True
         self.upstream.password_set = True
         self.upstream.author_status_missing = False
+        self.upstream.author_wait = None
         self.upstream.package = DATA
         self.upstream.error = self.upstream.wait = None
         self.upstream.package_wait = None
@@ -398,6 +403,100 @@ class MapBridgeTests(unittest.TestCase):
                                                       "Bearer " + "a" * 64, SHA, DATA))
         self.assertEqual(self.upstream.binding_headers, [])
         self.assertEqual(self.upstream.expect_headers, [])
+
+    def test_delayed_upload_rejection_preserves_final_error_with_late_body(self):
+        generation = json.loads(self.result("GET", "/status")[2])["binding_generation"]
+        self.upstream.author = False
+        for namespace, length in (("", FIXED_UPLOAD_DRAIN_LIMIT), ("/random-templates", 5_592_887)):
+            with self.subTest(namespace=namespace, length=length):
+                self.upstream.entered.clear()
+                self.upstream.author_wait = threading.Event()
+                self.addCleanup(self.upstream.author_wait.set)
+                before = len(self.upstream.calls)
+                first_chunk_sent = threading.Event()
+                sender_errors = []
+                sent = []
+                with self.expect_upload(namespace + "/upload", generation, length=length) as (connection, response):
+                    def send_late_body():
+                        try:
+                            first = b"x" * CHUNK
+                            connection.sendall(first)
+                            first_chunk_sent.set()
+                            remaining = length - len(first)
+                            while remaining:
+                                block = first[:min(remaining, len(first))]
+                                connection.sendall(block)
+                                remaining -= len(block)
+                            sent.append(length)
+                        except OSError as error:
+                            sender_errors.append(str(error))
+
+                    self.assertTrue(self.upstream.entered.wait(5))
+                    sender = threading.Thread(target=send_late_body)
+                    sender.start()
+                    try:
+                        self.assertTrue(first_chunk_sent.wait(3))
+                        self.upstream.author_wait.set()
+                        self.assertEqual(response(), (403, {"error": "map_author_required"}))
+                        sender.join(5)
+                        self.assertFalse(sender.is_alive())
+                        self.assertEqual(sender_errors, [])
+                        self.assertEqual(sent, [length])
+                        self.assertEqual(connection.recv(1), b"")
+                    finally:
+                        self.upstream.author_wait.set()
+                        sender.join(5)
+                self.assertEqual(self.upstream.calls[before:], [
+                    ("GET", "/ce2/v1/accounts/map-author", "Bearer " + "a" * 64, None, b"")])
+
+    def test_rejected_upload_drain_bounds_and_deadline(self):
+        # Check the actual transport helper with a deliberately controlled clock
+        # and buffered-reader substitute; response flush and half-close precede reads.
+        from unittest.mock import Mock, patch, call
+        handler = object.__new__(_Handler)
+        handler.responded = False
+        handler.send_json = Mock()
+        handler.wfile = Mock()
+        handler.connection = Mock()
+        handler.rfile = Mock()
+        events = Mock()
+        events.attach_mock(handler.send_json, "send_json")
+        events.attach_mock(handler.wfile, "wfile")
+        events.attach_mock(handler.connection, "connection")
+        events.attach_mock(handler.rfile, "rfile")
+        handler.rfile.read1.side_effect = [b"x" * CHUNK, b"xy"]
+        with patch("map_bridge.time.monotonic", side_effect=[10, 10.25, 10.5]):
+            handler._reject(401, "session_changed", CHUNK + 2)
+        self.assertEqual(events.mock_calls, [call.send_json(401, {"error": "session_changed"}),
+            call.wfile.flush(), call.connection.shutdown(socket.SHUT_WR),
+            call.connection.settimeout(UPLOAD_DRAIN_SECONDS - 0.25), call.rfile.read1(CHUNK),
+            call.connection.settimeout(UPLOAD_DRAIN_SECONDS - 0.5), call.rfile.read1(2)])
+        events.reset_mock()
+        handler.rfile.read1.side_effect = [b"x"]
+        with patch("map_bridge.time.monotonic", side_effect=[10, 11.75, 12.01]):
+            handler._reject(401, "session_changed", CHUNK)
+        self.assertEqual(handler.rfile.read1.call_count, 1)
+        self.assertEqual(handler.connection.settimeout.call_args.args, (0.25,))
+        events.reset_mock()
+        handler.rfile.read1.side_effect = [b""]
+        with patch("map_bridge.time.monotonic", side_effect=[10, 10.5]):
+            handler._reject(401, "session_changed", CHUNK)
+        self.assertEqual(handler.rfile.read1.call_count, 1)
+        events.reset_mock()
+        handler._reject(401, "session_changed", 0)
+        self.assertEqual(events.mock_calls, [call.send_json(401, {"error": "session_changed"})])
+
+    def test_expect_oversized_declaration_does_not_enable_discard(self):
+        from unittest.mock import patch
+        generation = json.loads(self.result("GET", "/status")[2])["binding_generation"]
+        for namespace, cap in (("", FIXED_UPLOAD_DRAIN_LIMIT), ("/random-templates", RANDOM_UPLOAD_DRAIN_LIMIT)):
+            with self.subTest(namespace=namespace):
+                with patch.object(_Handler, "_reject", autospec=True, side_effect=_Handler._reject) as rejected:
+                    # Stay within the established generic transport bound; only
+                    # the graceful-close allowance must be zero above the format cap.
+                    with self.expect_upload(namespace + "/upload", "invalid", length=cap + 1) as (_, response):
+                        self.assertEqual(response(), (401, {"error": "session_changed"}))
+                    self.assertEqual(rejected.call_args.args[1:], (401, "session_changed", 0))
 
     def test_author_gate_and_enrollment(self):
         self.upstream.author = self.upstream.password_set = False
