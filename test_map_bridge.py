@@ -1,11 +1,13 @@
 """Exercise the manager's real HTTP loopback and exact account authorization."""
 from hashlib import sha256
+from contextlib import contextmanager
 from http.client import HTTPConnection, IncompleteRead, RemoteDisconnected
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from datetime import datetime, timezone, timedelta
 from ipaddress import ip_address
 import json
 from pathlib import Path
+import socket
 import ssl
 import threading
 import time
@@ -48,6 +50,7 @@ class Fixture(BaseHTTPRequestHandler):
     def dispatch(self):
         raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
         self.server.binding_headers.extend(self.headers.get_all(BINDING_HEADER, []))
+        self.server.expect_headers.extend(self.headers.get_all("Expect", []))
         self.server.calls.append((self.command, self.path, self.headers.get("Authorization"),
                                   self.headers.get("X-CE2-Map-SHA256"), raw))
         if self.path == "/ce2/v1/accounts/map-author":
@@ -104,6 +107,7 @@ class MapBridgeTests(unittest.TestCase):
         self.upstream.daemon_threads = True
         self.upstream.calls = []
         self.upstream.binding_headers = []
+        self.upstream.expect_headers = []
         self.upstream.author = True
         self.upstream.password_set = True
         self.upstream.author_status_missing = False
@@ -167,6 +171,40 @@ class MapBridgeTests(unittest.TestCase):
                             headers={"Content-Type": "application/json"} if data is not None else None,
                             generation=generation)
 
+    @contextmanager
+    def expect_upload(self, suffix, generation, *, token=None, length=len(DATA), extra_headers=(),
+                      expect="100-continue"):
+        # Deliberately send headers only until the proxy has actually emitted
+        # the interim or final HTTP response. HTTPConnection skips interim 100.
+        headers = [("Host", self.bridge.host), ("Authorization", "Bearer " + (token or self.bridge.token)),
+                   ("Content-Type", "application/octet-stream"), ("Content-Length", str(length)),
+                   ("Expect", expect), ("Connection", "close")]
+        if generation is not None:
+            headers.append((BINDING_HEADER, generation))
+        headers.extend(extra_headers)
+        head = f"POST {LOCAL_PREFIX}{suffix} HTTP/1.1\r\n"
+        head += "".join(f"{name}: {value}\r\n" for name, value in headers) + "\r\n"
+        with socket.create_connection(self.bridge.server.server_address, timeout=5) as connection:
+            with connection.makefile("rb") as stream:
+                def response():
+                    line = stream.readline().decode("ascii")
+                    self.assertTrue(line.startswith("HTTP/1.1 "), line)
+                    status = int(line.split()[1])
+                    fields = {}
+                    while True:
+                        line = stream.readline().decode("ascii")
+                        if line == "\r\n":
+                            break
+                        self.assertTrue(line)
+                        name, value = line.split(":", 1)
+                        fields[name.lower()] = value.strip()
+                    length = int(fields.get("content-length", "0"))
+                    raw = stream.read(length)
+                    return status, json.loads(raw) if raw else None
+
+                connection.sendall(head.encode("ascii"))
+                yield connection, response
+
     def test_public_and_descriptor(self):
         self.assertEqual(read_json(self.bridge.descriptor), {"schema": 1, "game_id": "ce2",
                          "url": "http://" + self.bridge.host, "token": self.bridge.token})
@@ -210,7 +248,8 @@ class MapBridgeTests(unittest.TestCase):
         status = json.loads(self.result("GET", "/status")[2])
         self.assertRegex(status.pop("binding_generation"), r"^[0-9a-f]{32}$")
         self.assertEqual(status, {"game_id": "ce2", "signed_in": True, "map_author": True,
-                                  "password_set": True, "password_change_required": False, "account_name": "test"})
+                                  "password_set": True, "password_change_required": False, "account_name": "test",
+                                  "upload_expect_continue": True})
         result = self.result("GET", "/subscriptions")
         self.assertEqual(result[0], 200)
         self.assertNotIn("owner_account_id", result[2].decode())
@@ -293,6 +332,72 @@ class MapBridgeTests(unittest.TestCase):
         self.assertNotIn("binding_generation", json.loads(self.result("GET", "/status")[2]))
         rejected("POST", "/subscriptions", subscription, generation_b2)
         self.assertEqual(self.result("GET", "")[0], 200)
+
+    def test_upload_expect_rejections_arrive_before_body(self):
+        generation_a = json.loads(self.result("GET", "/status")[2])["binding_generation"]
+        account_b = {**ACCOUNT, "account_id": "second", "name": "Second"}
+        self.accounts._save_session(self.session("b", account_b))
+        self.assertTrue(self.bridge.bind())
+        status_b = json.loads(self.result("GET", "/status")[2])
+        self.assertIs(status_b["upload_expect_continue"], True)
+        generation_b = status_b["binding_generation"]
+        before = len(self.upstream.calls)
+        for prefix in ("", "/random-templates"):
+            cases = [
+                (generation_a, {}, (401, "session_changed")),
+                (None, {}, (401, "session_changed")),
+                (generation_b, {"extra_headers": [(BINDING_HEADER, generation_b)]}, (401, "session_changed")),
+                (generation_b, {"token": "wrong"}, (403, "map_token_invalid")),
+                (generation_b, {"length": 0}, (411, "map_request_invalid")),
+                (generation_b, {"length": 2**31}, (413, "map_request_too_large")),
+                (generation_b, {"extra_headers": [("X-CE2-Map-SHA256", "bad")]}, (400, "invalid_map_sha256")),
+                (generation_b, {"extra_headers": [("Expect", "100-continue")]}, (417, "map_request_invalid")),
+                (generation_b, {"expect": "other"}, (417, "map_request_invalid")),
+            ]
+            for generation, options, (status, error) in cases:
+                with self.subTest(prefix=prefix, error=error, options=options):
+                    with self.expect_upload(prefix + "/upload", generation, **options) as (_, response):
+                        self.assertEqual(response(), (status, {"error": error}))
+        with self.expect_upload("/subscriptions", generation_b) as (_, response):
+            self.assertEqual(response(), (417, {"error": "map_request_invalid"}))
+        self.assertEqual(len(self.upstream.calls), before)
+
+        self.upstream.author = False
+        for prefix in ("", "/random-templates"):
+            with self.expect_upload(prefix + "/upload", generation_b) as (_, response):
+                self.assertEqual(response(), (403, {"error": "map_author_required"}))
+        self.assertTrue(all(call[:2] == ("GET", "/ce2/v1/accounts/map-author")
+                            for call in self.upstream.calls[before:]))
+        self.accounts.forget()
+        self.assertFalse(self.bridge.bind())
+        status = json.loads(self.result("GET", "/status")[2])
+        self.assertIs(status["upload_expect_continue"], True)
+        self.assertNotIn("binding_generation", status)
+        with self.expect_upload("/random-templates/upload", None) as (_, response):
+            self.assertEqual(response(), (401, {"error": "session_changed"}))
+
+    def test_upload_expect_success_and_same_binding_transfer(self):
+        status = json.loads(self.result("GET", "/status")[2])
+        generation = status["binding_generation"]
+        self.assertIs(status["upload_expect_continue"], True)
+        for namespace in ("", "/random-templates"):
+            record = self.random_record() if namespace else {
+                "game_id": "ce2", "map_id": "fixture", "sha256": SHA, "version": "0.1.0"}
+            if namespace:
+                record["native_check"] = {"scope": "unknown_runtime_catalog", "runtime_validation_required": True,
+                                          "checked_document": "embedded_fixed_base", "requirements": []}
+            self.upstream.success_override = record
+            before = len(self.upstream.calls)
+            with self.expect_upload(namespace + "/upload", generation, extra_headers=[("X-CE2-Map-SHA256", SHA)]) as (connection, response):
+                self.assertEqual(response(), (100, None))
+                self.assertEqual(self.upstream.calls[before][:3],
+                                 ("GET", "/ce2/v1/accounts/map-author", "Bearer " + "a" * 64))
+                connection.sendall(DATA)
+                self.assertEqual(response(), (201, record))
+            self.assertEqual(self.upstream.calls[-1], ("POST", REMOTE_PREFIX + namespace + "/upload",
+                                                      "Bearer " + "a" * 64, SHA, DATA))
+        self.assertEqual(self.upstream.binding_headers, [])
+        self.assertEqual(self.upstream.expect_headers, [])
 
     def test_author_gate_and_enrollment(self):
         self.upstream.author = self.upstream.password_set = False

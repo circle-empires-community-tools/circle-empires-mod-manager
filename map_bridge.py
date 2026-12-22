@@ -581,7 +581,8 @@ class MapBridge:
 
     def status(self):
         result = {"game_id": "ce2", "signed_in": False, "map_author": False,
-                  "password_set": False, "password_change_required": False}
+                  "password_set": False, "password_change_required": False,
+                  "upload_expect_continue": True}
         with self._lock:
             binding = self._binding
         if not binding:
@@ -817,6 +818,7 @@ class _Handler(BaseHTTPRequestHandler):
     def setup(self):
         super().setup()
         self.responded = False
+        self._expect_upload = False
 
     def send_error(self, code, message=None, explain=None):
         if not self.responded:
@@ -839,6 +841,14 @@ class _Handler(BaseHTTPRequestHandler):
             self.wfile.write(raw)
 
     def handle_expect_100(self):
+        # Only the two upload routes may defer the body. The normal dispatch
+        # must authorize the request before sending the interim response.
+        expect = self.headers.get_all("Expect", [])
+        if (self.request_version == "HTTP/1.1" and self.command == "POST"
+                and self.path in (LOCAL_PREFIX + "/upload", LOCAL_PREFIX + RANDOM_NAMESPACE + "/upload")
+                and len(expect) == 1 and expect[0].lower() == "100-continue"):
+            self._expect_upload = True
+            return True
         self.send_json(417, {"error": "map_request_invalid"})
         return False
 
@@ -852,6 +862,8 @@ class _Handler(BaseHTTPRequestHandler):
         bridge = self.server.bridge
         self.close_connection = True
         try:
+            if self.headers.get_all("Expect") and not self._expect_upload:
+                raise MapError(417, "map_request_invalid")
             if bridge._closed.is_set() or self._single("Host") != bridge.host or self.headers.get_all("Origin") or self.headers.get_all("Cookie"):
                 raise MapError(403, "map_token_invalid")
             token = self.headers.get_all("Authorization", [])
@@ -911,6 +923,10 @@ class _Handler(BaseHTTPRequestHandler):
                 else:
                     if route.access == "author":
                         bridge.require_author(binding)
+                    if self._expect_upload:
+                        bridge.assert_active(binding, active.deadline)
+                        self.send_response_only(100)
+                        self.end_headers()
                     bridge.upstream(self, route, query, active, data, headers)
         except MapError as error:
             if not self.responded:
