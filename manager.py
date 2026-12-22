@@ -26,6 +26,7 @@ from manager_accounts import AccountsUI
 from manager_sync import ManagerSync
 from help_center import HelpCatalog, open_help
 import app_update
+import signed_release
 from core import (CAPACITY, EXPERIENCE, GAME_BUILD, GAME_HASH, ONLINE, ROOT, RESOURCE, BOOTSTRAP_ROOT, Service, Store, atomic,
                   bootstrap, game_identity, game_pids, launch_game, package_meta, put_json, read_json, service_base, stage,
                   steam_game, version)
@@ -73,6 +74,13 @@ class Manager:
         set_language(self.preferences["language"])
         self.store = Store()
         self.service = Service("" if probe else service_base())
+        self.release_mirror = None
+        self.release_mirror_error = None
+        if not probe:
+            try:
+                self.release_mirror = signed_release.MirrorChannel.configured(ROOT)
+            except (OSError, ValueError) as error:
+                self.release_mirror_error = str(error)
         self.shop_admin = None
         if ADMIN_BUILD:
             from shop_admin import ShopAdmin
@@ -1279,9 +1287,9 @@ class Manager:
     def check_update(self, quiet=False):
         if self.update_busy:
             return
-        if not self.service.base:
+        if not self.service.base and self.release_mirror is None:
             if not quiet:
-                self.state.set(tr("更新服务器尚未配置"))
+                self.state.set(self.release_mirror_error or tr("更新服务器尚未配置"))
             return
         self.update_busy = True
         if not quiet:
@@ -1306,7 +1314,7 @@ class Manager:
             if not quiet:
                 self.state.set(tr("检查应用更新失败：") + message)
 
-        self.later(lambda: app_update.release_info(self.service.json("/ce2/v1/app/release")), result, failure)
+        self.later(lambda: signed_release.check_release(self.service, self.release_mirror), result, failure)
 
     def check_mod_update(self, ident, installed_version):
         if ident in self.mod_update_busy:
@@ -1469,8 +1477,7 @@ class Manager:
         def failed(message):
             self.update_busy = False
             self.state.set(tr("更新失败：") + message)
-        self.later(lambda: self.service.download(
-            "/ce2/v1/app/package/" + release["sha256"], dest, release, app_update.MAX_BYTES), ready, failed)
+        self.later(lambda: signed_release.download_release(self.service, self.release_mirror, release, dest), ready, failed)
 
     @staticmethod
     def list_table(window, columns, *, select="browse"):

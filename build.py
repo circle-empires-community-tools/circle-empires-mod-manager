@@ -4,6 +4,7 @@ from hashlib import file_digest
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
@@ -62,15 +63,28 @@ def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--service-config", type=Path, default=RESOURCE / "service.json.example")
     parser.add_argument("--ca-file", type=Path, help="Optional public CA certificate for the configured service.")
+    parser.add_argument("--release-trust", type=Path, default=RESOURCE / "release-trust.json.example",
+                        help="Explicit mirror repository and Ed25519 public verification key.")
     parser.add_argument("--dependency-dir", type=Path, help="Optional pre-installed Python dependency directory.")
     args = parser.parse_args()
     config = service_config(args.service_config)
+    trust = json.loads(args.release_trust.read_text(encoding="utf-8"))
+    if (not isinstance(trust, dict) or set(trust) != {"repository", "public_key"}
+            or not all(isinstance(value, str) for value in trust.values())):
+        raise ValueError("Invalid release trust configuration")
+    repo, key = trust["repository"], trust["public_key"]
+    if (repo or key) and (not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo)
+                          or any(part in (".", "..") for part in repo.split("/"))
+                          or not re.fullmatch(r"[a-f0-9]{64}", key)):
+        raise ValueError("Invalid release trust identity")
     WORK.mkdir(exist_ok=True)
     run = Path(mkdtemp(prefix="package-", dir=WORK))
     bundle = run / "resources"
     shutil.copytree(RESOURCE, bundle, ignore=shutil.ignore_patterns(
-        "service.json", "service.json.example", "server-cert.pem", "bin", "obj", "__pycache__"))
+        "service.json", "service.json.example", "server-cert.pem", "release-trust.json",
+        "release-trust.json.example", "bin", "obj", "__pycache__"))
     (bundle / "service.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
+    (bundle / "release-trust.json").write_text(json.dumps(trust, indent=2), encoding="utf-8")
     if args.ca_file:
         certificate = args.ca_file.read_bytes()
         if b"-----BEGIN CERTIFICATE-----" not in certificate or b"PRIVATE KEY-----" in certificate:

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import ctypes
 import locale
+import re
 
 from i18n_backend import MESSAGES as BACKEND_MESSAGES
 from i18n_settings import MESSAGES as SETTINGS_MESSAGES
@@ -249,6 +250,10 @@ OFFICIAL_DISPLAY = {
         "ZiQi's Online Services",
         "Direct WebRTC and relay rooms with Mod compatibility checks.",
     ),
+    "cn.ziqi.ce2.framework": (
+        "ZiQi's Mod Framework",
+        "Shared APIs and runtime services for compatible Mods.",
+    ),
     "cn.ziqi.ce2.capacity": (
         "ZiQi's Multiplayer Capacity Extension",
         "Up to 8 players in hosted multiplayer rooms, including the host.",
@@ -260,10 +265,23 @@ OFFICIAL_DISPLAY = {
 }
 
 
+RENAMED_OFFICIAL = {
+    "cn.ziqi.ce2.framework": ((0, 1, 5), "Mod 基础框架", "Mod Framework"),
+    "cn.ziqi.ce2.online": ((0, 1, 38), "联机服务 Mod", "Online Services"),
+}
+
+
 def display_mod(meta):
     """Return display metadata without changing the package's identity fields."""
     displayed = dict(meta)
-    entry = OFFICIAL_DISPLAY.get(meta.get("id")) if _language == "en" else None
+    ident = meta.get("id")
+    entry = OFFICIAL_DISPLAY.get(ident) if _language == "en" else None
+    renamed = RENAMED_OFFICIAL.get(ident)
+    number = meta.get("version")
+    if renamed and isinstance(number, str) and re.fullmatch(r"\d{1,4}\.\d{1,4}\.\d{1,4}", number):
+        threshold, chinese, english = renamed
+        if tuple(map(int, number.split("."))) >= threshold:
+            entry = (english, entry[1]) if _language == "en" else (chinese, None)
     if entry is None:
         return displayed
     title, description = entry
@@ -274,5 +292,6 @@ def display_mod(meta):
         displayed["name"] = title
     if "title" in displayed:
         displayed["title"] = title
-    displayed["description"] = description
+    if description is not None:
+        displayed["description"] = description
     return displayed

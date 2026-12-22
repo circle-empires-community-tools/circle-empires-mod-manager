@@ -245,7 +245,7 @@
       },
       "references": [],
       "export": false,
-      "sha256": "3cfd6a1a14af0b27741d7dcb82574843994b07871f79a6c008290d9f5db38e9c"
+      "sha256": "174552de4377d16bc5005381437f4aada4a8facd461916f6d595ad968b150cc4"
     },
     {
       "id": "player-accounts-zh",
@@ -357,7 +357,7 @@
       },
       "references": [],
       "export": false,
-      "sha256": "fb96a5fe3ce02bae262fe944e38dffb7d22ebafbb2de96c1778163316258fc54"
+      "sha256": "7a4fee6026675fdcd3b0d75ebf2901685ef84f12ab31bcb11d65807b2d6c56bc"
     },
     {
       "id": "player-accounts-en",

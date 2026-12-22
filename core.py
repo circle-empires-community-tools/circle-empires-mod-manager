@@ -684,10 +684,18 @@ class Service:
             raise ValueError(tr('作者管理响应无效'))
         return result
 
-    def upload_mod(self, source, token, sha, *, tags=None, auth=None):
+    def upload_mod(self, source, token, sha, *, tags=None, auth=None, maintenance=None):
         if not self.base:
             raise RuntimeError(tr('商店服务地址尚未配置'))
         fields = self._publisher_headers(token, auth)
+        if maintenance is not None:
+            if (auth is None or not isinstance(maintenance, dict)
+                    or set(maintenance) != {"X-CE2-Expected-SHA256", "X-CE2-Expected-Metadata-Revision", "X-CE2-Grant-Revision"}
+                    or not re.fullmatch(r"[a-f0-9]{64}", maintenance.get("X-CE2-Expected-SHA256", ""))
+                    or any(not isinstance(maintenance[key], str) or not re.fullmatch(r"[0-9]+", maintenance[key])
+                           for key in ("X-CE2-Expected-Metadata-Revision", "X-CE2-Grant-Revision"))):
+                raise ValueError(tr('作者管理请求无效'))
+            fields.update(maintenance)
         if tags is not None:
             if (not isinstance(tags, (list, tuple)) or not 1 <= len(tags) <= 5 or
                     not all(isinstance(tag, str) and re.fullmatch("[a-z][a-z0-9_]{0,31}", tag) for tag in tags)

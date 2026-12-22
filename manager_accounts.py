@@ -316,6 +316,9 @@ class AccountsUI:
                 button("为账号恢复旧作者署名", "Recover an author's ownership", self.recover_author)
                 if account.get("auth_method") == "device":
                     button("开发者账号", "Developer accounts", self.developer_accounts)
+            if account["role"] in ("developer", "admin"):
+                from manager_maintenance import open_maintenance
+                button("共同维护", "Shared maintenance", lambda: open_maintenance(self.app))
         else:
             if self.client.admin_device_configured():
                 button("本机管理员免密登录", "Sign in as administrator on this device",

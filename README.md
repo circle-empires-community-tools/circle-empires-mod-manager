@@ -17,6 +17,8 @@ py -3.13 -m venv .venv
 
 单文件 EXE 与 SHA-256 回执生成在 `.build/package-*/dist/` 和该次构建目录。源代码入口为 `manager.py`。本地工具测试使用隔离用户目录，WebRTC 检查仅走本机数据通道。
 
+共同维护 SDK、同件发布与签名备用渠道参见 [共同维护与应用发布](docs/maintenance.md)。本地签名测试使用合成密钥。
+
 默认构建使用项目原创图标及空服务配置。接入自有服务时，复制 `resources/service.json.example` 到独立配置文件，设置 HTTPS origin，再使用 `build.py --service-config <配置文件>`。可选 `--ca-file <PEM公证书>` 供私有 CA 使用。只有明确配置的同一 HTTPS origin 可启用既有本机管理员迁移功能。实际账号认证仍由服务端验证。生产服务发布配置由正式维护渠道保管。
 
 ## 开发 Mod
