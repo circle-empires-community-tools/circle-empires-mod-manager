@@ -18,7 +18,8 @@ import time
 import uuid
 
 from app_version import VERSION
-from core import GLOBAL_ROOT as ROOT, remember_profile_root
+from core import ACTIVE_GAME, GLOBAL_ROOT as ROOT, remember_profile_root
+from package_format import game_id as validate_game_id
 MAX_BYTES = 160 * 1024 * 1024
 
 
@@ -68,7 +69,8 @@ def spawn_env():
     return env
 
 
-def prepare(package, info, data, *, executable=None):
+def prepare(package, info, data, *, executable=None, game_id=ACTIVE_GAME):
+    game_id = validate_game_id(game_id)
     executable = Path(executable or sys.executable).resolve()
     if not getattr(sys, 'frozen', False):
         raise RuntimeError(tr('请通过分发 EXE 使用助手自更新'))
@@ -89,9 +91,9 @@ def prepare(package, info, data, *, executable=None):
         stream.write(b'')
     trial.unlink()
     plan = {'target': str(executable), 'old_sha256': sha(executable), 'source_pid': os.getpid(),
-            'release': info, 'token': job.name, 'stage': str(staged)}
+            'release': info, 'token': job.name, 'stage': str(staged), 'game_id': game_id}
     write_json(job/'plan.json', plan)
-    subprocess.Popen([str(runner), '--apply-app-update', str(job/'plan.json')],
+    subprocess.Popen([str(runner), '--apply-app-update', str(job/'plan.json'), *restart_game_args(plan)],
                      env=spawn_env(), creationflags=0x08000000)
     return tr('管理器更新已校验，正在安装')
 
@@ -134,12 +136,18 @@ def restore_installed(target, backup, token):
     return failed
 
 
+def restart_game_args(plan):
+    """Keep an explicit active game; historical update plans used the saved selection."""
+    return ["--game-id", validate_game_id(plan["game_id"])] if "game_id" in plan else []
+
+
 def run_worker(plan_path):
     plan_path = Path(plan_path).resolve()
     job = plan_path.parent
     status = job/'status.json'
     try:
         plan = json.loads(plan_path.read_text(encoding='utf-8'))
+        game_args = restart_game_args(plan)
         root = (ROOT / 'updates').resolve()
         if job.parent != root or not re.fullmatch('[0-9a-f]{32}', job.name) or plan['token'] != job.name:
             raise ValueError('Invalid updater job')
@@ -162,7 +170,7 @@ def run_worker(plan_path):
         # Isolated UI/API preflight; no user settings, games or cloud startup tasks.
         env = spawn_env()
         env['LOCALAPPDATA'] = str(job/'probe')
-        probe = subprocess.run([str(stage), '--self-test-ui'], env=env,
+        probe = subprocess.run([str(stage), '--self-test-ui', *game_args], env=env,
                                timeout=40, creationflags=0x08000000)
         if probe.returncode:
             raise RuntimeError(tr('新版启动自检失败，原程序保留'))
@@ -182,7 +190,7 @@ def run_worker(plan_path):
         write_json(status, {'phase': 'starting', 'backup': str(backup), 'version': info['version']})
         launched = None
         try:
-            launched = subprocess.Popen([str(target), '--updated-ack', str(job/'ack.json'), job.name],
+            launched = subprocess.Popen([str(target), '--updated-ack', str(job/'ack.json'), job.name, *game_args],
                                         env=spawn_env())
             deadline = time.monotonic()+45
             while time.monotonic() < deadline:
@@ -201,7 +209,7 @@ def run_worker(plan_path):
                 launched.terminate()
                 launched.wait(timeout=10)
             restore_installed(target, backup, job.name)
-            subprocess.Popen([str(target)], env=spawn_env())
+            subprocess.Popen([str(target), *game_args], env=spawn_env())
             write_json(status, {'phase': 'rolled_back', 'error': str(error)})
             return 1
     except Exception as error:

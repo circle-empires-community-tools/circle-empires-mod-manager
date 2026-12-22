@@ -2,14 +2,17 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from contextlib import contextmanager
 import ctypes
 from ctypes import wintypes
 import hashlib
 import json
 import math
+import msvcrt
 import os
 from pathlib import Path
 import re
+import secrets
 import stat
 import threading
 import time
@@ -249,15 +252,19 @@ class AccountClient:
         self.service = service
         self.origin = _origin(service)
         self.session_file = Path(root) / "account-session.dpapi"
+        self.session_lock = Path(root) / "account-session.lock"
+        self.session_operation = Path(root) / "account-session-operation"
         self.migration_file = Path(root) / "account-migration.json"
         self._state_lock = threading.RLock()
         self._changes = threading.Lock()
         self._shown_monotonic = None
         self._current = None
         self._persisted = None
+        self._seen_disk = None
         if self.origin:
             try:
                 encrypted = _bounded_file(self.session_file, SESSION_FILE_LIMIT)
+                self._seen_disk = encrypted
                 stored = json.loads(_dpapi(encrypted, protect=False))
                 if isinstance(stored, dict) and stored.get("origin") == self.origin:
                     self._current = _session(stored)
@@ -265,7 +272,67 @@ class AccountClient:
             except (OSError, ValueError, AccountError, RecursionError):
                 pass
 
+    def _disk_session(self):
+        try:
+            return _bounded_file(self.session_file, SESSION_FILE_LIMIT)
+        except FileNotFoundError:
+            return None
+
+    def _refresh_shared(self):
+        """Re-read an atomic cross-instance session change without adopting stale UI state."""
+        try:
+            encrypted = self._disk_session()
+            if encrypted == self._seen_disk:
+                return
+            self._seen_disk = encrypted
+            self._current = self._persisted = None
+            if encrypted is not None and self.origin:
+                stored = json.loads(_dpapi(encrypted, protect=False))
+                if isinstance(stored, dict) and stored.get("origin") == self.origin:
+                    self._current = _session(stored)
+                    self._persisted = encrypted
+        except (OSError, ValueError, AccountError, RecursionError):
+            # Unknown or unreadable shared state is not an authorization.
+            self._current = self._persisted = None
+            self._seen_disk = object()
+
+    @contextmanager
+    def _shared_session_lock(self):
+        """Serialize the shared generation check and atomic file write across managers."""
+        self.session_lock.parent.mkdir(parents=True, exist_ok=True)
+        with self.session_lock.open("a+b") as stream:
+            deadline = time.monotonic() + 5
+            while True:
+                stream.seek(0)
+                try:
+                    msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError:
+                    if time.monotonic() >= deadline:
+                        raise AccountError(0, "session_storage_failed") from None
+                    time.sleep(0.025)
+            try:
+                yield
+            finally:
+                stream.seek(0)
+                msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+
+    def _reserve_operation(self, *, require_current=False):
+        """The newest explicit account operation owns the next session replacement."""
+        with self._shared_session_lock():
+            previous = self._current
+            self._refresh_shared()
+            if require_current and self._current is not previous:
+                raise AccountError(0, "session_changed")
+            marker = secrets.token_hex(16).encode("ascii")
+            atomic(self.session_operation, marker)
+            return marker
+
+    def _operation_current(self, marker):
+        return _bounded_file(self.session_operation, 32) == marker
+
     def _active(self):
+        self._refresh_shared()
         if self._current and self._current["expires_at"] > time.time():
             return self._current
         return None
@@ -317,12 +384,13 @@ class AccountClient:
                     and headers.get("Authorization") == "Bearer " + active["session_token"]):
                 self._require_password_change(active)
 
-    def _remove_persisted(self):
+    def _remove_persisted_locked(self):
         if self._persisted is not None:
             try:
                 # Keep a newer session written by another manager instance.
-                if _bounded_file(self.session_file, SESSION_FILE_LIMIT) == self._persisted:
+                if self._disk_session() == self._persisted:
                     self.session_file.unlink(missing_ok=True)
+                    self._seen_disk = None
             except (OSError, ValueError):
                 pass
             self._persisted = None
@@ -331,14 +399,19 @@ class AccountClient:
         with self._state_lock:
             if self._current is session:
                 self._current = None
-                self._remove_persisted()
+                try:
+                    with self._shared_session_lock():
+                        self._remove_persisted_locked()
+                except (OSError, AccountError):
+                    self._persisted = None
 
     def forget(self):
         """Forget a local session without replaying any pending operation."""
         with self._changes, self._state_lock:
+            self._reserve_operation(require_current=True)
             self._invalidate(self._current)
 
-    def _save_session(self, session):
+    def _write_session_locked(self, session):
         try:
             encrypted = _dpapi(json.dumps({**session, "origin": self.origin}, ensure_ascii=False,
                                           allow_nan=False).encode("utf-8"), protect=True)
@@ -346,11 +419,22 @@ class AccountClient:
                 raise ValueError("Protected session exceeds its size limit")
             atomic(self.session_file, encrypted)
         except (OSError, ValueError):
-            self._remove_persisted()
+            self._remove_persisted_locked()
             self._current = session  # The server may already have revoked the prior session.
             raise AccountError(0, "session_storage_failed") from None
         self._persisted = encrypted
+        self._seen_disk = encrypted
         self._current = session
+
+    def _save_session(self, session, marker=None):
+        with self._state_lock:
+            if marker is None:
+                marker = self._reserve_operation()
+            with self._shared_session_lock():
+                if not self._operation_current(marker):
+                    self._refresh_shared()
+                    raise AccountError(0, "session_changed")
+                self._write_session_locked(session)
 
     def _require_password_change(self, session):
         with self._state_lock:
@@ -360,8 +444,9 @@ class AccountClient:
             session["account"]["password_change_required"] = True
             if self._persisted is not None:
                 try:
-                    if _bounded_file(self.session_file, SESSION_FILE_LIMIT) == self._persisted:
-                        self._save_session(session)
+                    with self._shared_session_lock():
+                        if self._disk_session() == self._persisted:
+                            self._write_session_locked(session)
                 except (OSError, ValueError, AccountError):
                     pass
 
@@ -430,6 +515,7 @@ class AccountClient:
         with self._state_lock:
             # A concurrent request can observe the old token's revocation
             # before the rotation response with the new token arrives.
+            self._refresh_shared()
             if session is not None and self._current is not session and not (rotating and self._current is None):
                 raise AccountError(0, "session_changed")
         return payload, session
@@ -450,7 +536,12 @@ class AccountClient:
     def _replace(self, operation, *, data=None, auth=False, optional_auth=False, extra_headers=None):
         with self._changes:
             with self._state_lock:
-                previous = self._active() if auth or optional_auth else None
+                marker = self._reserve_operation(require_current=auth or optional_auth)
+                previous = self._current if auth or optional_auth else None
+                if previous is not None and previous["expires_at"] <= time.time():
+                    previous = None
+                if auth and previous is None:
+                    raise AccountError(401, "invalid_session")
             device_account = previous is not None and previous["account"].get("auth_method") == "device"
             if device_account and operation == "password":
                 raise AccountError(403, "device_password_unavailable")
@@ -462,7 +553,7 @@ class AccountClient:
             if device_account and session["account"].get("auth_method") != "device":
                 raise AccountError(0, "response_invalid")
             with self._state_lock:
-                self._save_session(session)
+                self._save_session(session, marker)
             return deepcopy(session["account"])
 
     def open(self, name):
@@ -491,6 +582,8 @@ class AccountClient:
     def login_admin_device(self):
         with self._changes:
             key = self._admin_device_key()
+            with self._state_lock:
+                marker = self._reserve_operation()
             public = key.public_key().public_bytes_raw().hex()
             request = {"public_key": public}
             challenge, _ = self._request("admin/device/challenge", data=request)
@@ -506,7 +599,7 @@ class AccountClient:
             if session["account"].get("auth_method") != "device":
                 raise AccountError(0, "response_invalid")
             with self._state_lock:
-                self._save_session(session)
+                self._save_session(session, marker)
             return deepcopy(session["account"])
 
     def upgrade(self, name, password, *, author=None, publisher_token=None):
@@ -555,7 +648,12 @@ class AccountClient:
 
     def logout(self):
         with self._changes:
-            _, session = self._request("logout", post=True, auth=True, empty=True)
+            with self._state_lock:
+                self._reserve_operation(require_current=True)
+                session = self._current
+                if session is None or session["expires_at"] <= time.time():
+                    raise AccountError(401, "invalid_session")
+            _, session = self._request("logout", post=True, auth=True, empty=True, session=session)
             self._invalidate(session)
 
     def _identity_response(self, payload, session):
