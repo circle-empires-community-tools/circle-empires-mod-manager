@@ -10,7 +10,7 @@ from urllib.request import Request
 
 from account_client import AccountError, ACCOUNT_ID
 from app_update import MAX_BYTES, release_info, verify_package, sha
-from core import ServerOperationError, package_meta
+from core import ServerOperationError, maintenance_error_code, package_meta
 from package_format import version
 from shop_client import identity_current, t
 
@@ -31,6 +31,7 @@ class MaintenanceError(AccountError):
         super().__init__(status, code)
         messages = {
             "permission_denied": ("当前账号未获此项发布权限。", "This account has no permission for this publication."),
+            "author_not_owned": ("当前账号无权维护该作品。", "This account is not authorized to maintain this work."),
             "revision_conflict": ("正式发布记录或授权已变化，请刷新。", "The release or grant changed. Refresh first."),
             "version_conflict": ("版本号需高于历史最高版本。", "The version must exceed the historical highest release."),
             "upload_conflict": ("暂存记录发生变化，请按编号重新读取。", "The upload changed. Read its status by ID."),
@@ -132,6 +133,13 @@ class MaintenanceClient:
         if not identity_current(self.identity):
             raise AccountError(0, "session_changed")
 
+    def _business_error(self, status, code):
+        if status == 401:
+            self.client.reject_headers(self.service, self.identity["headers"])
+        elif status == 403 and code == "password_change_required":
+            self.client.require_password_change_for(self.service, self.identity["headers"])
+        return MaintenanceError(status, code)
+
     def capabilities(self):
         self._ensure()
         data, _ = self.client._request("maintenance", auth=True, account_id=self.account["account_id"])
@@ -173,16 +181,12 @@ class MaintenanceClient:
             with self.service.opener.open(request, timeout=90 if stream is not None else 20) as response:
                 result = self.client._json(response, LIMIT)
         except HTTPError as error:
-            if error.code == 401:
-                self.client.reject_headers(self.service, self.identity["headers"])
             try:
                 with error:
-                    code = self.client._json(error, 8192).get("error")
-            except (ValueError, OSError, AccountError):
-                code = None
-            if not isinstance(code, str) or not re.fullmatch(r"[a-z][a-z0-9_]{0,47}", code):
-                code = "request_failed"
-            raise MaintenanceError(error.code, code) from None
+                    body = error.read(8193)
+            except OSError:
+                body = b""
+            raise self._business_error(error.code, maintenance_error_code(error.code, body)) from None
         self._ensure()
         return result
 
@@ -305,9 +309,8 @@ class MaintenanceClient:
             result = self.service.upload_mod(Path(path), None, metadata["sha256"], tags=tags,
                                              auth=self.identity["headers"], maintenance=extra)
         except ServerOperationError as error:
-            if error.status == 401:
-                self.client.reject_headers(self.service, self.identity["headers"])
-            raise
+            code = error.code or maintenance_error_code(error.status, b"")
+            raise self._business_error(error.status, code) from None
         if not isinstance(result, dict) or result.get("sha256") != metadata["sha256"]:
             raise ValueError("Shared Mod publication is unconfirmed")
         return result

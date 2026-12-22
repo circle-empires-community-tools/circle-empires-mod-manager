@@ -555,9 +555,24 @@ class NoRedirect(HTTPRedirectHandler):
 
 
 class ServerOperationError(RuntimeError):
-    def __init__(self, message, status):
+    def __init__(self, message, status, *, code=None):
         super().__init__(message)
         self.status = status
+        self.code = code
+
+
+def maintenance_error_code(status, body):
+    """Decode stable account errors and older shop compare-and-set responses."""
+    if len(body) <= 8192:
+        try:
+            payload = json.loads(body.decode("utf-8"))
+            code = payload.get("error") if isinstance(payload, dict) else None
+            if isinstance(code, str) and re.fullmatch(r"[a-z][a-z0-9_]{0,47}", code):
+                return code
+        except (UnicodeError, ValueError, RecursionError):
+            pass
+    return {401: "invalid_session", 403: "permission_denied", 409: "revision_conflict"}.get(
+        status, "request_failed")
 
 
 class Service:
@@ -714,6 +729,15 @@ class Service:
                 with self.opener.open(request, timeout=45) as response:
                     return json.loads(response.read(16 * 1024))
             except HTTPError as error:
+                if maintenance is not None:
+                    try:
+                        with error:
+                            body = error.read(8193)
+                    except OSError:
+                        body = b""
+                    code = maintenance_error_code(error.code, body)
+                    raise ServerOperationError(tr('上传失败，服务返回 HTTP {value0}', value0=error.code),
+                                               error.code, code=code) from None
                 if error.code in {400, 401, 403, 409, 429, 507}:
                     message = error.read(1024).decode("utf-8", "replace")
                     translated = tr(message)

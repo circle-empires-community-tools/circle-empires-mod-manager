@@ -309,6 +309,14 @@ class AccountClient:
                     and headers.get("Authorization") == "Bearer " + active["session_token"]):
                 self._invalidate(active)
 
+    def require_password_change_for(self, service, headers):
+        """Restrict the exact current session implicated by a business response."""
+        with self._state_lock:
+            active = self._active()
+            if (active and self.origin and _origin(service) == self.origin
+                    and headers.get("Authorization") == "Bearer " + active["session_token"]):
+                self._require_password_change(active)
+
     def _remove_persisted(self):
         if self._persisted is not None:
             try:

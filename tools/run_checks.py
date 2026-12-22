@@ -27,7 +27,7 @@ def main():
     if args.dependency_dir:
         env["PYTHONPATH"] = str(args.dependency_dir.resolve(strict=True))
     commands = (("verify_profiles.py",), ("-m", "ce2_webrtc.verify_datachannel"),
-                ("-m", "unittest", "test_signed_release", "test_maintenance_client"))
+                ("-m", "unittest", "test_signed_release", "test_maintenance_client", "test_maintenance_errors"))
     for command in commands:
         subprocess.run([sys.executable, *command], cwd=root, env=env, check=True)
 
